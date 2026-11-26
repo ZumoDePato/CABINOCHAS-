@@ -4,166 +4,180 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#24170f">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cabinochas">
+<meta name="theme-color" content="#1c130d">
 <title>Cabinochas</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-title" content="Cabinochas">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: cálido, tranquilo, de sala de estudio
-   IDEA: el panel de madera del conservatorio con clavijas de latón: cada clavija es una media hora
-   PICTURE: la rejilla de cabinas × horas, casillas redondas en orden fijo
-   COLOUR and TYPE: nogal oscuro, madera media, latón; libre en verde salvia. DM Serif Display + Inter
-   LAYOUT: cabecera con días, rejilla desplazable con nombre fijo, hoja inferior para reservar, barra de pestañas */
-:root{color-scheme:dark;--bg:#24170f;--wood:#3a2618;--wood2:#4d3220;--line:#5e3f29;--ink:#f2e4cc;--mute:#bfa684;--brass:#d4a64e;--free:#8fb37a;--busy:#1a110b;--red:#d9785f}
+/* VOICE: tranquilo y minimalista, como un pasillo del conservatorio a última hora
+   IDEA: la puerta de madera de una cabina; dentro, tarjetas lisas y un único brillo de latón
+   PICTURE: tarjeta de "tu próxima reserva" y, en Cabinas, la rejilla de círculos en orden fijo
+   COLOUR and TYPE: nogal muy oscuro, tarjetas de madera media, latón, verde salvia para libre. DM Serif Display + Inter
+   LAYOUT: una columna, mucho aire, barra inferior de cuatro pestañas, hojas que suben desde abajo */
+:root{color-scheme:dark;--bg:#1c130d;--card:#2a1d14;--card2:#35261b;--line:#43301f;--ink:#f3e7d3;--mute:#b39b7c;--brass:#d6a957;--free:#93b67e;--red:#e08a70;--r:22px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;
- background-image:repeating-linear-gradient(92deg,rgba(255,255,255,.015) 0 2px,transparent 2px 9px),repeating-linear-gradient(88deg,rgba(0,0,0,.08) 0 1px,transparent 1px 23px)}
-header{padding:calc(env(safe-area-inset-top) + 14px) 16px 8px;background:linear-gradient(#2e1d12,#24170f);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-h1{font:400 28px/1.05 "DM Serif Display",serif;margin:0}
-h2{font:400 24px/1.1 "DM Serif Display",serif;margin:0 0 12px}
-.sub{color:var(--mute);font-size:13px;margin-top:2px}
-.demo{display:inline-block;margin-top:6px;font-size:12px;color:#24170f;background:var(--brass);border-radius:20px;padding:2px 10px}
-.days{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:none}
-.days::-webkit-scrollbar{display:none}
-.day{flex:none;width:54px;height:62px;border-radius:16px;border:1px solid var(--line);background:var(--wood);color:var(--ink);font:inherit;display:grid;place-items:center;align-content:center;gap:0;cursor:pointer}
-.day b{font-size:20px;line-height:1.1}.day small{font-size:12px;color:var(--mute)}
-.day[aria-pressed=true]{background:var(--brass);color:#24170f;border-color:var(--brass)}.day[aria-pressed=true] small{color:#24170f}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}
-.chip{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;padding:7px 14px;font:inherit;font-size:14px;min-height:36px;cursor:pointer}
-.chip[aria-pressed=true]{background:var(--wood2);border-color:var(--brass);color:var(--brass)}
-main{padding:12px 0 calc(96px + env(safe-area-inset-bottom))}
-.view{display:none}.view.on{display:block}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);padding:0 16px 10px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
-.board{overflow-x:auto;margin:0 8px;border:1px solid var(--line);border-radius:18px;background:var(--wood);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.35)}
-table{border-collapse:separate;border-spacing:0}
-th,td{padding:0}
-thead th{position:sticky;top:0;background:var(--wood2);font:500 12px Inter;color:var(--mute);height:34px;text-align:left;padding-left:4px;white-space:nowrap}
-.name{position:sticky;left:0;z-index:2;background:var(--wood2);min-width:78px;padding:0 10px;text-align:left;font-weight:600;font-size:14px;white-space:nowrap;border-right:1px solid var(--line)}
-.name small{display:block;font-weight:400;color:var(--mute);font-size:12px}
-tbody tr+tr td,tbody tr+tr th{border-top:1px solid rgba(0,0,0,.25)}
-td.c{width:34px;height:52px;text-align:center}
-td.h{border-left:1px solid rgba(0,0,0,.28)}
-.dot{width:26px;height:26px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--free);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.08)}
-.dot:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-.dot.busy{background:var(--busy);cursor:default;box-shadow:inset 0 2px 3px rgba(0,0,0,.6)}
-.dot.past{opacity:.25;cursor:default}
-.dot.mine{background:var(--brass);box-shadow:0 0 0 3px rgba(212,166,78,.3)}
-.dot.sel{background:#f2e4cc;box-shadow:0 0 0 3px var(--brass)}
-.note{color:var(--mute);font-size:13px;padding:10px 16px}
-.pane{padding:4px 16px}
-.card{background:var(--wood);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-.row{display:flex;align-items:center;gap:12px}
-.row .grow{flex:1}
-.big{font:400 26px/1.1 "DM Serif Display",serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+h1,h2,.serif{font-family:"DM Serif Display",Georgia,serif;font-weight:400}
+main{max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 20px calc(110px + env(safe-area-inset-bottom))}
+.view{display:none}.view.on{display:block;animation:fade .25s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.view.on,.sheet .in{animation:none}}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.brand{font:400 26px/1 "DM Serif Display",serif}.brand i{color:var(--brass);font-style:normal}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-weight:600;color:var(--brass);cursor:pointer}
+.eyebrow{color:var(--mute);font-size:14px}
+.eyebrow::first-letter{text-transform:uppercase}
+.hello{font-size:44px;line-height:1.05;margin:6px 0 4px}
+.ask{font-size:22px;color:var(--mute);margin:0 0 26px;font-family:"DM Serif Display",serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:14px}.grow{flex:1}
+.h3{font-weight:600;font-size:17px}
+.pill{font-size:13px;font-weight:600;border-radius:20px;padding:4px 12px;white-space:nowrap}
+.pill.ok{background:rgba(147,182,126,.16);color:var(--free)}
+.pill.brass{background:rgba(214,169,87,.16);color:var(--brass)}
+.door{width:58px;height:58px;border-radius:18px;background:var(--card2);display:grid;place-items:center;flex:none}
+.door svg{width:26px;height:26px;color:var(--brass)}
+.big{font:400 28px/1.1 "DM Serif Display",serif}
 .muted{color:var(--mute);font-size:14px}
-.btn{border:0;border-radius:14px;min-height:46px;padding:0 18px;font:600 16px Inter;cursor:pointer;background:var(--brass);color:#24170f}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:28px 0 12px}
+.sec h2{font-size:24px;margin:0}
+.link{background:none;border:0;color:var(--brass);font-size:14px;cursor:pointer;padding:8px 0}
+.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.zone{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 14px;text-align:left;cursor:pointer;min-height:118px;display:flex;flex-direction:column;gap:6px}
+.zone b{font-weight:600;font-size:16px}.zone .muted{font-size:13px}
+.zone .n{font:400 30px/1 "DM Serif Display",serif;color:var(--free);margin-top:auto}
+.hours{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}.hours::-webkit-scrollbar{display:none}
+.hour{flex:none;border:0;background:var(--card2);border-radius:14px;padding:10px 14px;font-weight:500;cursor:pointer;min-height:44px}
+.hour[aria-pressed=true]{background:var(--brass);color:#1c130d}
+.list{margin-top:12px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.ring{width:14px;height:14px;border-radius:50%;background:var(--free);flex:none}
+.btn{border:0;border-radius:16px;min-height:46px;padding:0 18px;font-weight:600;cursor:pointer;background:var(--brass);color:#1c130d}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px;border-radius:12px}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.danger{background:transparent;color:var(--red);border:1px solid #6b3a2c;min-height:40px;font-size:14px}
+.btn.danger{background:transparent;color:var(--red);border:1px solid #5b3426;min-height:38px;font-size:14px}
 .btn:disabled{opacity:.4}
-.empty{text-align:center;color:var(--mute);padding:40px 20px}
-.empty .ring{width:64px;height:64px;border-radius:50%;border:3px dashed var(--line);margin:0 auto 12px}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:#1d120b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{background:none;border:0;color:var(--mute);font:500 12px Inter;padding:9px 0 10px;display:grid;justify-items:center;gap:3px;cursor:pointer;min-height:56px}
-nav button svg{width:24px;height:24px}
-nav button[aria-current=page]{color:var(--brass)}
-.badge{background:var(--brass);color:#24170f;border-radius:10px;font-size:11px;padding:0 6px;margin-left:3px}
-.sheet{position:fixed;inset:0;z-index:40;display:none;background:rgba(0,0,0,.5)}
-.sheet.on{display:block}
-.sheet .in{position:absolute;left:0;right:0;bottom:0;background:#2e1d12;border-top:1px solid var(--brass);border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;animation:up .22s ease-out}
-@keyframes up{from{transform:translateY(40px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.sheet .in{animation:none}}
-.grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
-label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
-input,select{width:100%;font:16px Inter;color:var(--ink);background:var(--wood);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
-.seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg .chip{min-width:64px}
+.empty{color:var(--mute);text-align:center;padding:22px 10px}
+/* rejilla */
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.days::-webkit-scrollbar{display:none}
+.day{flex:none;width:52px;height:60px;border-radius:16px;border:0;background:var(--card);display:grid;place-items:center;align-content:center;cursor:pointer}
+.day b{font-size:19px;line-height:1.1}.day small{font-size:12px;color:var(--mute)}
+.day[aria-pressed=true]{background:var(--brass);color:#1c130d}.day[aria-pressed=true] small{color:#1c130d}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:transparent;border-radius:20px;padding:7px 14px;font-size:14px;min-height:38px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--brass);color:var(--brass)}
 .chip:disabled{opacity:.3}
-.err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
+.board{overflow-x:auto;border-radius:var(--r);background:var(--card);border:1px solid var(--line);margin:0 -4px}
+table{border-collapse:separate;border-spacing:0}th,td{padding:0}
+thead th{position:sticky;top:0;background:var(--card);font:500 12px Inter;color:var(--mute);height:36px;text-align:left;padding-left:4px;white-space:nowrap}
+.name{position:sticky;left:0;z-index:2;background:var(--card);min-width:74px;padding:0 12px;text-align:left;font-weight:600;font-size:14px;white-space:nowrap}
+td.c{width:32px;height:46px;text-align:center}
+tbody tr+tr td,tbody tr+tr th{border-top:1px solid rgba(255,255,255,.035)}
+.dot{width:22px;height:22px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--free)}
+.dot.mine{background:var(--brass)}
+.dot.sel{background:var(--ink);box-shadow:0 0 0 3px var(--brass)}
+.dot:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin:12px 4px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .load{opacity:.45;pointer-events:none;transition:opacity .2s}
-.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--brass);color:#24170f;font-weight:600;padding:10px 18px;border-radius:20px;z-index:50;display:none;max-width:90vw;text-align:center}
-.switch{width:52px;height:30px;border-radius:15px;background:var(--busy);border:1px solid var(--line);position:relative;cursor:pointer;flex:none}
+/* barra inferior */
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(42,29,20,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;max-width:600px;margin:0 auto}
+nav button{background:none;border:0;color:var(--mute);font-size:12px;padding:10px 0 9px;display:grid;justify-items:center;gap:3px;cursor:pointer;min-height:60px}
+nav svg{width:23px;height:23px}
+nav button[aria-current=page]{color:var(--brass)}
+/* hojas */
+.sheet{position:fixed;inset:0;z-index:40;display:none;background:rgba(0,0,0,.55)}.sheet.on{display:block}
+.sheet .in{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:28px 28px 0 0;padding:12px 22px calc(22px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;animation:up .22s ease-out;max-height:88vh;overflow:auto}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+label{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
+input,select{width:100%;font:16px Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:48px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--brass);color:#1c130d;font-weight:600;padding:10px 18px;border-radius:20px;z-index:50;display:none;max-width:90vw;text-align:center}
+.switch{width:50px;height:30px;border-radius:15px;background:var(--bg);border:1px solid var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:.2s}
-.switch[aria-checked=true]{background:var(--free)}.switch[aria-checked=true]::after{left:25px;background:#fff}
-.pref{display:flex;flex-wrap:wrap;gap:6px}
-.pref .chip b{color:var(--brass);margin-right:4px}
+.switch[aria-checked=true]{background:var(--free)}.switch[aria-checked=true]::after{left:23px;background:#fff}
+.pref{display:flex;flex-wrap:wrap;gap:6px}.pref b{color:var(--brass);margin-right:4px}
 ul.rules{margin:0;padding:0;list-style:none}
-ul.rules li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-ul.rules li:last-child{border:0}
-ul.rules b{color:var(--brass);white-space:nowrap}
-.login{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;background-image:inherit}
-.login.on{display:flex}
-.login form{width:100%;max-width:380px}
-.login .logo{display:grid;grid-template-columns:repeat(3,22px);gap:10px;justify-content:center;margin-bottom:18px}
-.login .logo i{width:22px;height:22px;border-radius:50%;background:var(--free)}
-.login .logo i:nth-child(5){background:var(--brass)}.login .logo i:nth-child(1),.login .logo i:nth-child(9){background:var(--busy);border:1px solid var(--line)}
-.check{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:var(--ink);font-size:15px;cursor:pointer}
+ul.rules li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+ul.rules li:first-child{border:0}ul.rules b{color:var(--ink);font-weight:600;white-space:nowrap}
+.demo{display:inline-block;font-size:12px;color:var(--brass);border:1px solid var(--line);border-radius:20px;padding:2px 10px;margin-bottom:14px}
+/* login */
+.login{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px}
+.login.on{display:flex}.login form{width:100%;max-width:380px}
+.check{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--ink);font-size:15px;cursor:pointer}
 .check input{width:22px;height:22px;min-height:0;accent-color:var(--brass)}
 </style>
 </head>
 <body>
-<header>
-  <div class="row"><div class="grow"><h1>Cabinas</h1><div class="sub" id="sub">Real Conservatorio Superior de Música de Madrid</div></div></div>
-  <span class="demo" id="demoTag">Modo demostración · datos de ejemplo</span>
-  <div id="hdrReserve">
-    <div class="days" id="days"></div>
-    <div class="chips" id="zones"></div>
-  </div>
-</header>
-
 <main>
-  <section class="view on" id="v-reservar">
-    <div class="legend" style="padding-top:10px"><span><i style="background:var(--free)"></i>Libre</span><span>Hueco vacío: ocupada</span><span><i style="background:var(--brass)"></i>Tuya</span></div>
-    <div class="board"><table id="grid"></table></div>
-    <p class="note" id="gridNote">Toca una casilla libre para reservar. Cada casilla es media hora.</p>
+  <span class="demo" id="demoTag">Modo demostración · datos de ejemplo</span>
+
+  <section class="view on" id="v-inicio">
+    <div class="top"><div><div class="brand">cabinochas<i>.</i></div><div class="sub">Conservatorio · Espacios de estudio</div></div><button class="avatar" data-v="perfil" id="ini" aria-label="Perfil">R</button></div>
+    <div class="eyebrow" id="hoyTxt"></div>
+    <h1 class="hello" id="hello">Hola.</h1>
+    <p class="ask">¿Qué vas a estudiar hoy?</p>
+    <div id="next"></div>
+    <div class="sec"><h2>Libres a las…</h2><button class="link" data-v="cabinas">Ver todas →</button></div>
+    <div class="hours" id="hours"></div>
+    <div class="zones" id="zonesCards" style="margin-top:14px"></div>
+    <div class="card list" id="freeList" style="margin-top:14px"></div>
   </section>
 
-  <section class="view" id="v-mias"><div class="pane"><h2>Mis cabinas</h2><div id="mias"></div></div></section>
+  <section class="view" id="v-cabinas">
+    <h2 class="hello" style="font-size:34px;margin-bottom:16px">Cabinas</h2>
+    <div class="days" id="days"></div>
+    <div class="chips" id="zones"></div>
+    <div class="board"><table id="grid"></table></div>
+    <div class="legend"><span><i style="background:var(--free)"></i>Libre</span><span><i style="background:var(--brass)"></i>Tuya</span><span>Vacío: ocupada</span></div>
+  </section>
 
-  <section class="view" id="v-auto"><div class="pane">
-    <h2>Reserva automática</h2>
-    <p class="muted" style="margin-top:-4px">Cuando el día entra en el plazo de reserva (7 días antes), la app reserva la primera cabina libre de tu lista, en orden.</p>
+  <section class="view" id="v-reservas">
+    <h2 class="hello" style="font-size:34px;margin-bottom:16px">Mis reservas</h2>
+    <div id="mias"></div>
+  </section>
+
+  <section class="view" id="v-perfil">
+    <h2 class="hello" style="font-size:34px;margin-bottom:16px">Perfil</h2>
+    <div class="card row"><div class="door serif" style="font-size:24px;color:var(--brass)" id="ini2">R</div><div class="grow"><div class="h3" id="whoami"></div><div class="muted">Alumno · RCSMM</div></div><button class="btn danger" id="logout">Salir</button></div>
+    <div class="sec"><h2>Reserva automática</h2></div>
+    <p class="muted" style="margin-top:-4px">Cuando un día entra en el plazo (7 días antes), la app reserva la primera cabina libre de tu lista.</p>
     <div id="autos"></div>
-    <button class="btn" style="width:100%" id="newAuto">Añadir horario automático</button>
-  </div></section>
-
-  <section class="view" id="v-normas"><div class="pane">
-    <h2>Normas de reserva</h2>
+    <button class="btn" style="width:100%" id="newAuto">Añadir horario</button>
+    <div class="sec"><h2>Normas</h2></div>
     <div class="card"><ul class="rules">
-      <li><span>Reservas online</span><b>Abiertas</b></li>
       <li><span>Máximo por día</span><b>3 reservas</b></li>
-      <li><span>Máximo activas a la vez</span><b>15 reservas</b></li>
+      <li><span>Máximo activas</span><b>15 reservas</b></li>
       <li><span>Duración máxima</span><b>2 horas</b></li>
       <li><span>Antelación máxima</span><b>7 días</b></li>
       <li><span>Reservar para hoy</span><b>Permitido</b></li>
       <li><span>Horario</span><b>9:00 – 21:00</b></li>
-      <li><span>Descripción</span><b>Obligatoria</b></li>
     </ul></div>
-    <p class="muted">Tomadas de la página del Aulario de Codex. La app no te deja hacer reservas que se salten estas normas.</p>
-    <div class="card row" style="margin-top:18px"><div class="grow"><div class="muted">Sesión iniciada como</div><div class="big" id="whoami"></div></div><button class="btn danger" id="logout">Salir</button></div>
-  </div></section>
+    <p class="muted">Normas del Aulario de Codex. La app no deja hacer reservas que se las salten.</p>
+  </section>
 </main>
 
-<nav id="nav">
-  <button data-v="reservar" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="13" r="2.5"/><circle cx="12" cy="13" r="2.5" fill="currentColor"/><circle cx="18" cy="13" r="2.5"/><circle cx="6" cy="20" r="2.5"/><circle cx="12" cy="20" r="2.5"/><circle cx="18" cy="20" r="2.5"/></svg>Reservar</button>
-  <button data-v="mias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M11 8h6M11 12h6"/></svg><span>Mis cabinas<span class="badge" id="cnt" hidden></span></span></button>
-  <button data-v="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Automático</button>
-  <button data-v="normas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>Normas</button>
+<nav>
+  <button data-v="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>Inicio</button>
+  <button data-v="cabinas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 20V4h12v16"/><path d="M4 20h16M14 12h.01"/></svg>Cabinas</button>
+  <button data-v="reservas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Reservas</button>
+  <button data-v="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</button>
 </nav>
 
-<div class="sheet" id="sheet"><div class="in" role="dialog" aria-modal="true" aria-labelledby="shT">
-  <div class="grip"></div>
-  <div id="shBody"></div>
-</div></div>
+<div class="sheet" id="sheet"><div class="in" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grip"></div><div id="shBody"></div></div></div>
+
 <div class="login" id="login"><form id="loginForm" autocomplete="on">
-  <div class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <h1 style="text-align:center">Cabinochas</h1>
-  <p class="sub" style="text-align:center;margin-bottom:18px">Entra con tu usuario de Codex</p>
+  <div class="brand" style="font-size:40px;text-align:center">cabinochas<i>.</i></div>
+  <p class="sub" style="text-align:center;margin-bottom:22px">Entra con tu usuario de Codex</p>
   <label for="lu">Usuario</label><input id="lu" name="username" autocomplete="username" autocapitalize="off" spellcheck="false">
   <label for="lp">Contraseña</label><input id="lp" name="password" type="password" autocomplete="current-password">
   <label class="check"><input type="checkbox" id="lr" checked> Guardar usuario</label>
@@ -191,6 +205,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const slotTime=i=>{const m=RULES.start*60+i*30;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const toSlot=t=>{const[h,m]=t.split(':').map(Number);return(h*60+m-RULES.start*60)/30};
 const fmtDate=s=>{const d=new Date(s+'T12:00');return DL[d.getDay()]+' '+d.getDate()+' de '+ML[d.getMonth()]};
+const DOOR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 20V4h12v16"/><path d="M4 20h16M14 12h.01"/></svg>';
 
 const DEMO_CAB=[['301','1C1 (S1)'],['321','CS1'],['315','-1C1'],['316','-1C2'],['317','-1C3'],['318','-1C4'],['319','-1C5'],['323','-1C6'],['324','-1C7'],['327','2C1'],['328','2C2'],['329','2C3'],['330','2C4'],['320','2C5'],['332','2C6'],['331','2C7'],['333','2C8'],['325','2C9'],['326','2C10'],['335','2C11'],['336','2C12'],['337','2C13'],['338','2C14'],['322','2C15']].map(([c,n])=>({c,n}));
 
@@ -198,62 +213,85 @@ let token='';try{token=localStorage.getItem('cab_token')||sessionStorage.getItem
 let mine=load('cab_mine',[]),autos=load('cab_autos',[]);
 const today=new Date();today.setHours(12,0,0,0);
 const DAYS=[...Array(RULES.ahead+1)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
-let st={day:iso(DAYS[0]),zone:'Cabinas',sel:null};
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const homeDay=()=>nowMin()>=RULES.end*60-30?iso(DAYS[1]):iso(DAYS[0]);
+let st={day:iso(DAYS[0]),zone:'Cabinas',sel:null,hour:null};
 const data={};
 
 async function call(path,body={}){
  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,token})});
  const j=await r.json().catch(()=>({error:'Respuesta no válida del servidor'}));
- if(j.token&&path!=='/login')setToken(j.token,true);
+ if(j.token&&path!=='/login'){token=j.token;try{(localStorage.getItem('cab_token')?localStorage:sessionStorage).setItem('cab_token',token)}catch(e){}}
  if(r.status===401&&path!=='/login'){showLogin();throw new Error(j.error||'Vuelve a entrar')}
  if(!r.ok)throw new Error(j.error||'Error '+r.status);
  return j}
-function setToken(t,keep){token=t;try{if(keep&&localStorage.getItem('cab_token')!==null||load('cab_rem',true))localStorage.setItem('cab_token',t);else sessionStorage.setItem('cab_token',t)}catch(e){}}
 
-// --- datos de un día ---
+// --- datos ---
 function rnd(seed){let h=2166136261;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),16777619);return()=>((h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909))>>>0)/4294967296}
 function demoDay(day){const occ={};for(const x of DEMO_CAB){const r=rnd(day+x.c),a=Array(SLOTS).fill(false);let i=Math.floor(r()*3);while(i<SLOTS){if(r()<.5){const len=2+Math.floor(r()*3);for(let j=i;j<Math.min(SLOTS,i+len);j++)a[j]=true;i+=len}i+=1+Math.floor(r()*3)}occ[x.c]=a}return{aulas:DEMO_CAB.map(x=>({...x,z:zoneOf(x.n)})),occ}}
+const fromCodex=m=>({id:m.dia+m.c+m.ini,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:'',codex:true});
 async function getDay(day,force){
  if(data[day]&&!force)return data[day];
  if(DEMO)return data[day]=demoDay(day);
  const j=await call('/dia',{dia:day});
  const occ={};
  for(const a of j.aulas){const arr=Array(SLOTS).fill(false);for(const[x,y]of(j.ocupado[a.c]||[]))for(let i=0;i<SLOTS;i++){const s=RULES.start*60+i*30;if(x<s+30&&y>s)arr[i]=true}occ[a.c]=arr}
- mine=mine.filter(m=>m.day!==day).concat(j.mias.map(m=>({id:m.dia+m.c+m.ini,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:'',codex:true})));
- save('cab_mine',mine);
+ mine=mine.filter(m=>m.day!==day).concat(j.mias.map(fromCodex));save('cab_mine',mine);
  return data[day]={aulas:j.aulas.map(a=>({...a,z:zoneOf(a.n)})),occ}}
 
-const cur=()=>data[st.day];
 const mineAt=(day,c,i)=>mine.find(m=>m.day===day&&m.c===c&&i>=m.s&&i<m.s+m.len);
-const isPast=(day,i)=>{if(day!==iso(today))return false;const n=new Date();return RULES.start*60+i*30+30<=n.getHours()*60+n.getMinutes()};
-const free=(day,c,i)=>{const d=data[day];return d&&i<SLOTS&&!d.occ[c]?.[i]&&!mineAt(day,c,i)&&!isPast(day,i)};
+const isPast=(day,i)=>day===iso(today)&&RULES.start*60+i*30+30<=nowMin();
+const free=(day,c,i)=>{const d=data[day];return!!d&&i>=0&&i<SLOTS&&!d.occ[c]?.[i]&&!mineAt(day,c,i)&&!isPast(day,i)};
+const freeRun=(day,c,i)=>{let n=0;while(n<4&&free(day,c,i+n))n++;return n};
 
+// --- inicio ---
+function renderHome(){
+ const day=homeDay(),d=data[day];
+ $('#hoyTxt').textContent=(day===iso(today)?'':'Mañana · ')+fmtDate(day);
+ const name=load('cab_name','');$('#hello').textContent=name?`Hola, ${name.split(' ')[0]}.`:'Hola.';
+ $('#ini').textContent=$('#ini2').textContent=(name||'R')[0].toUpperCase();
+ // próxima reserva
+ const nm=nowMin();
+ const up=mine.filter(m=>m.day>iso(today)||(m.day===iso(today)&&RULES.start*60+(m.s+m.len)*30>nm)).sort((a,b)=>(a.day+String(a.s).padStart(2,'0')).localeCompare(b.day+String(b.s).padStart(2,'0')));
+ const n=up[0];
+ $('#next').innerHTML=n?`<div class="card"><div class="row" style="margin-bottom:14px"><div class="h3 grow">Tu próxima reserva</div><span class="pill ok">Confirmada</span></div>
+  <div class="row"><div class="door">${DOOR}</div><div class="grow"><div class="big">${esc(n.n)}</div><div class="muted">${n.day===iso(today)?'Hoy':esc(fmtDate(n.day))} · ${slotTime(n.s)} – ${slotTime(n.s+n.len)}</div></div></div></div>`
+  :`<div class="card row"><div class="door">${DOOR}</div><div class="grow"><div class="h3">Sin reservas próximas</div><div class="muted">Elige una hora y reserva en un toque.</div></div></div>`;
+ // horas
+ let first=0;if(day===iso(today))first=Math.max(0,Math.ceil((nm-RULES.start*60)/30));
+ if(st.hour===null||st.hour<first)st.hour=first;
+ $('#hours').innerHTML=Array.from({length:SLOTS-first},(_,k)=>first+k).map(i=>`<button class="hour" data-h="${i}" aria-pressed="${i===st.hour}">${slotTime(i)}</button>`).join('');
+ if(!d){$('#zonesCards').innerHTML='';$('#freeList').innerHTML='<div class="empty">Cargando cabinas…</div>';return}
+ const cabs=d.aulas.filter(x=>x.z!=='Aulas'),libres=cabs.filter(x=>free(day,x.c,st.hour));
+ $('#zonesCards').innerHTML=['Sótano','1ª planta','2ª planta'].map(z=>{const t=cabs.filter(x=>x.z===z).length,f=libres.filter(x=>x.z===z).length;return`<button class="zone" data-zone="${z}"><b>${z}</b><span class="muted">${t} cabinas</span><span class="n">${f}</span><span class="muted">libres</span></button>`}).join('');
+ $('#freeList').innerHTML=libres.length?libres.map(x=>{const r=freeRun(day,x.c,st.hour);return`<div class="item"><span class="ring"></span><div class="grow"><b>${esc(x.n)}</b> <span class="muted">· ${esc(x.z)}</span><div class="muted">Libre hasta las ${slotTime(st.hour+r)}</div></div><button class="btn sm ghost" data-book="${esc(x.c)}">Reservar</button></div>`}).join(''):'<div class="empty">No hay cabinas libres a esa hora.</div>'}
+
+// --- cabinas ---
 function renderDays(){$('#days').innerHTML=DAYS.map((d,i)=>`<button class="day" data-d="${iso(d)}" aria-pressed="${iso(d)===st.day}"><small>${i?DN[d.getDay()]:'Hoy'}</small><b>${d.getDate()}</b></button>`).join('');
  $('#zones').innerHTML=ZONES.map(z=>`<button class="chip" data-z="${z}" aria-pressed="${z===st.zone}">${z}</button>`).join('')}
 function renderGrid(){
- const d=cur();
- if(!d){$('#grid').innerHTML='<tbody><tr><td class="note" style="padding:30px">Cargando cabinas…</td></tr></tbody>';return}
+ const d=data[st.day];
+ if(!d){$('#grid').innerHTML='<tbody><tr><td class="empty" style="padding:30px">Cargando cabinas…</td></tr></tbody>';return}
  const list=d.aulas.filter(x=>st.zone==='Cabinas'?x.z!=='Aulas':x.z===st.zone);
- if(!list.length){$('#grid').innerHTML='<tbody><tr><td class="note" style="padding:30px">No hay aulas que puedas reservar aquí.</td></tr></tbody>';return}
- let h='<thead><tr><th class="name">Cabina</th>';
+ if(!list.length){$('#grid').innerHTML='<tbody><tr><td class="empty" style="padding:30px">No hay aulas que puedas reservar aquí.</td></tr></tbody>';return}
+ let h='<thead><tr><th class="name"></th>';
  for(let i=0;i<SLOTS;i+=2)h+=`<th colspan="2">${slotTime(i)}</th>`;
  h+='</tr></thead><tbody>';
- for(const x of list){h+=`<tr><th class="name" scope="row">${esc(x.n)}<small>${esc(x.z)}</small></th>`;
-  const o=d.occ[x.c]||[];
-  for(let i=0;i<SLOTS;i++){const m=mineAt(st.day,x.c,i),p=isPast(st.day,i),sel=st.sel&&st.sel.c===x.c&&i>=st.sel.s&&i<st.sel.s+st.sel.len;
-   const busy=o[i]&&!m;
-   const cls=sel?'sel':m?'mine':busy?'busy':p?'past':'';
-   const lab=`${x.n} ${slotTime(i)} ${m?'reservada por ti':busy?'ocupada':p?'pasada':'libre'}`;
-   h+=(busy||p)&&!sel?`<td class="c${i%2?'':' h'}" aria-label="${esc(lab)}"></td>`:`<td class="c${i%2?'':' h'}"><button class="dot ${cls}" data-c="${esc(x.c)}" data-i="${i}" aria-label="${esc(lab)}"></button></td>`}
+ for(const x of list){h+=`<tr><th class="name" scope="row">${esc(x.n)}</th>`;
+  for(let i=0;i<SLOTS;i++){const m=mineAt(st.day,x.c,i),sel=st.sel&&st.sel.day===st.day&&st.sel.c===x.c&&i>=st.sel.s&&i<st.sel.s+st.sel.len;
+   const ok=m||sel||free(st.day,x.c,i),lab=`${x.n} ${slotTime(i)} ${m?'reservada por ti':ok?'libre':'no disponible'}`;
+   h+=ok?`<td class="c"><button class="dot ${sel?'sel':m?'mine':''}" data-c="${esc(x.c)}" data-i="${i}" aria-label="${esc(lab)}"></button></td>`:`<td class="c" aria-label="${esc(lab)}"></td>`}
   h+='</tr>'}
  $('#grid').innerHTML=h+'</tbody>'}
-
-async function showDay(day,force){st.day=day;renderDays();renderGrid();
- if(data[day]&&!force)return;
+async function showDay(day,force){
+ if(day)st.day=day;renderDays();renderGrid();
+ const want=[st.day,homeDay()].filter((v,i,a)=>a.indexOf(v)===i&&(force||!data[v]));
+ if(!want.length)return renderHome();
  $('.board').classList.add('load');
- try{await getDay(day,force);renderGrid();renderMine()}catch(e){toast(e.message)}
- finally{$('.board').classList.remove('load')}}
+ try{for(const d of want)await getDay(d,force)}catch(e){toast(e.message)}
+ finally{$('.board').classList.remove('load');renderGrid();renderHome();renderMine()}}
 
+// --- reservar ---
 function check(day,c,s,len){
  if(len*30>RULES.maxMin)return'Máximo 2 horas por reserva.';
  if(s+len>SLOTS)return'El horario termina a las 21:00.';
@@ -261,97 +299,104 @@ function check(day,c,s,len){
  if(mine.filter(m=>m.day===day).length>=RULES.perDay)return'Ya tienes 3 reservas ese día (máximo).';
  if(mine.filter(m=>m.day>=iso(today)).length>=RULES.active)return'Ya tienes 15 reservas activas (máximo).';
  return''}
-
-function openBook(c,s){
- const x=cur().aulas.find(k=>k.c===c);let len=[4,3,2,1].find(l=>!check(st.day,c,s,l))||1;
- st.sel={c,s,len};renderGrid();
- const draw=()=>{const opts=[1,2,3,4].map(l=>`<button class="chip" data-len="${l}" aria-pressed="${l===len}" ${check(st.day,c,s,l)?'disabled':''}>${l<2?'30 min':(l/2)+' h'}</button>`).join('');
-  const err=check(st.day,c,s,len);
-  $('#shBody').innerHTML=`<div class="row"><div class="grow"><div class="muted">${esc(fmtDate(st.day))}</div><div class="big" id="shT">Cabina ${esc(x.n)}</div></div><div style="text-align:right"><div class="big">${slotTime(s)}</div><div class="muted">hasta ${slotTime(s+len)}</div></div></div>
+function openBook(day,c,s){
+ const x=data[day].aulas.find(k=>k.c===c);let len=[2,1,3,4].find(l=>!check(day,c,s,l))||1;
+ st.sel={day,c,s,len};renderGrid();
+ const draw=()=>{const opts=[1,2,3,4].map(l=>`<button class="chip" data-len="${l}" aria-pressed="${l===len}" ${check(day,c,s,l)?'disabled':''}>${l<2?'30 min':(l/2)+' h'}</button>`).join('');
+  const err=check(day,c,s,len);
+  $('#shBody').innerHTML=`<div class="row"><div class="door">${DOOR}</div><div class="grow"><div class="big" id="shT">${esc(x.n)}</div><div class="muted">${day===iso(today)?'Hoy':esc(fmtDate(day))} · ${slotTime(s)} – ${slotTime(s+len)}</div></div></div>
   <label>Duración</label><div class="seg">${opts}</div>
-  <label for="desc">Descripción (obligatoria en Codex)</label><input id="desc" value="${esc(load('cab_desc','Estudio'))}" maxlength="60">
+  <label for="desc">Descripción</label><input id="desc" value="${esc(load('cab_desc','Estudio'))}" maxlength="60">
   <div class="err" id="err">${esc(err)}</div>
-  <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="cancel">Cancelar</button><button class="btn grow" id="ok" ${err?'disabled':''}>Reservar</button></div>`;
+  <div class="row" style="margin-top:6px"><button class="btn ghost grow" id="cancel">Cancelar</button><button class="btn grow" id="ok" ${err?'disabled':''}>Reservar</button></div>`;
   $('#shBody').querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{len=+b.dataset.len;st.sel.len=len;renderGrid();draw()});
   $('#cancel').onclick=closeSheet;
-  $('#ok').onclick=async()=>{const d=$('#desc').value.trim();if(!d){$('#err').textContent='Escribe una descripción.';return}
-   const e=check(st.day,c,s,len);if(e){$('#err').textContent=e;return}
-   save('cab_desc',d);const ok=$('#ok');ok.disabled=true;ok.textContent='Reservando…';
+  $('#ok').onclick=async()=>{const dsc=$('#desc').value.trim();if(!dsc){$('#err').textContent='Escribe una descripción.';return}
+   const e=check(day,c,s,len);if(e){$('#err').textContent=e;return}
+   save('cab_desc',dsc);const ok=$('#ok');ok.disabled=true;ok.textContent='Reservando…';
    try{
-    if(!DEMO)await call('/reservar',{dia:st.day,c,ini:slotTime(s),fin:slotTime(s+len),desc:d});
-    mine.push({id:Date.now(),day:st.day,c,n:x.n,s,len,d,codex:!DEMO});save('cab_mine',mine);
+    if(!DEMO)await call('/reservar',{dia:day,c,ini:slotTime(s),fin:slotTime(s+len),desc:dsc});
+    mine.push({id:Date.now(),day,c,n:x.n,s,len,d:dsc,codex:!DEMO});save('cab_mine',mine);
     closeSheet();toast(`Reservada ${x.n} · ${slotTime(s)}–${slotTime(s+len)}`);
-    if(!DEMO)showDay(st.day,true);else{renderGrid();renderMine()}
+    if(!DEMO)showDay(null,true);else{renderGrid();renderHome();renderMine()}
    }catch(err){$('#err').textContent=err.message;ok.disabled=false;ok.textContent='Reintentar'}}};
- draw();$('#sheet').classList.add('on');setTimeout(()=>$('#ok')&&$('#ok').focus(),50)}
+ draw();$('#sheet').classList.add('on')}
 function closeSheet(){$('#sheet').classList.remove('on');st.sel=null;renderGrid()}
 
+// --- mis reservas ---
 function renderMine(){
  const up=mine.filter(m=>m.day>=iso(today)).sort((a,b)=>(a.day+String(a.s).padStart(2,'0')).localeCompare(b.day+String(b.s).padStart(2,'0')));
- $('#cnt').hidden=!up.length;$('#cnt').textContent=up.length;
- if(!up.length){$('#mias').innerHTML='<div class="empty"><div class="ring"></div>Aún no tienes cabinas reservadas.<br>Toca una casilla verde en Reservar.</div>';return}
+ if(!up.length){$('#mias').innerHTML='<div class="card empty">Aún no tienes reservas.<br>Elige una cabina en Inicio o en Cabinas.</div>';return}
  let last='',h='';
- for(const m of up){if(m.day!==last){h+=`<div class="muted" style="margin:14px 0 8px;text-transform:capitalize">${esc(m.day===iso(today)?'Hoy · '+fmtDate(m.day):fmtDate(m.day))}</div>`;last=m.day}
-  h+=`<div class="card row"><div class="grow"><div class="big">${esc(m.n)}</div><div class="muted">${slotTime(m.s)} – ${slotTime(m.s+m.len)}${m.d?' · '+esc(m.d):''}${m.auto?' · automática':''}</div></div>${DEMO?`<button class="btn danger" data-del="${m.id}">Anular</button>`:''}</div>`}
- $('#mias').innerHTML=h+`<p class="muted">${up.length} de ${RULES.active} reservas activas.${DEMO?'':' Para anular una reserva, hazlo desde el Aulario de Codex.'}</p>`}
+ for(const m of up){if(m.day!==last){h+=`<div class="eyebrow" style="margin:18px 0 8px">${esc(m.day===iso(today)?'Hoy':fmtDate(m.day))}</div>`;last=m.day}
+  h+=`<div class="card row"><div class="door">${DOOR}</div><div class="grow"><div class="big" style="font-size:24px">${esc(m.n)}</div><div class="muted">${slotTime(m.s)} – ${slotTime(m.s+m.len)}${m.d?' · '+esc(m.d):''}</div></div>${m.auto?'<span class="pill brass">Auto</span>':''}${DEMO?`<button class="btn danger" data-del="${m.id}">Anular</button>`:''}</div>`}
+ $('#mias').innerHTML=h+`<p class="muted">${up.length} de ${RULES.active} reservas activas.${DEMO?'':' Para anular, hazlo desde el Aulario de Codex.'}</p>`}
 
+// --- automático ---
 function cabName(c){for(const d of Object.values(data)){const a=d.aulas.find(k=>k.c===c);if(a)return a.n}return c}
 function renderAutos(){
- $('#autos').innerHTML=autos.length?autos.map(a=>`<div class="card"><div class="row"><div class="grow"><div class="big" style="text-transform:capitalize">${esc(DL[a.wd])}s</div><div class="muted">${slotTime(a.s)} – ${slotTime(a.s+a.len)} · ${a.pref.map(c=>esc(cabName(c))).join(' → ')}</div></div><button class="switch" role="switch" aria-label="Activar" aria-checked="${a.on}" data-tog="${a.id}"></button></div><div style="margin-top:10px;text-align:right"><button class="btn danger" data-delauto="${a.id}">Eliminar</button></div></div>`).join(''):'<div class="empty"><div class="ring"></div>Sin horarios automáticos.</div>'}
+ $('#autos').innerHTML=autos.map(a=>`<div class="card"><div class="row"><div class="grow"><div class="h3" style="text-transform:capitalize">${esc(DL[a.wd])}s · ${slotTime(a.s)} – ${slotTime(a.s+a.len)}</div><div class="muted">${a.pref.map(c=>esc(cabName(c))).join(' → ')}</div></div><button class="switch" role="switch" aria-label="Activar" aria-checked="${a.on}" data-tog="${a.id}"></button></div><div style="margin-top:10px;text-align:right"><button class="btn danger" data-delauto="${a.id}">Eliminar</button></div></div>`).join('')}
 async function syncAutos(){save('cab_autos',autos);renderAutos();if(DEMO)return;
  try{await call('/auto',{reglas:autos.map(a=>({id:a.id,wd:a.wd,on:a.on,ini:slotTime(a.s),fin:slotTime(a.s+a.len),pref:a.pref,desc:load('cab_desc','Estudio')}))})}catch(e){toast(e.message)}}
-
 function openAuto(){
- let a={wd:1,s:2,len:4,pref:[]};const cabs=(cur()||{aulas:[]}).aulas.filter(x=>x.z!=='Aulas');
- const draw=()=>{$('#shBody').innerHTML=`<div class="big" id="shT">Nuevo horario automático</div>
+ let a={wd:1,s:2,len:4,pref:[]};const cabs=(data[st.day]||data[homeDay()]||{aulas:[]}).aulas.filter(x=>x.z!=='Aulas');
+ const draw=()=>{$('#shBody').innerHTML=`<div class="big" id="shT">Nuevo horario</div>
   <label>Día de la semana</label><div class="seg">${[1,2,3,4,5,6].map(w=>`<button class="chip" data-wd="${w}" aria-pressed="${w===a.wd}">${DN[w]}</button>`).join('')}</div>
   <div class="row"><div class="grow"><label for="aS">Desde</label><select id="aS">${[...Array(SLOTS)].map((_,i)=>`<option value="${i}" ${i===a.s?'selected':''}>${slotTime(i)}</option>`).join('')}</select></div>
   <div class="grow"><label for="aL">Duración</label><select id="aL">${[1,2,3,4].map(l=>`<option value="${l}" ${l===a.len?'selected':''}>${l*30} min</option>`).join('')}</select></div></div>
-  <label>Cabinas preferidas, en orden (toca para añadir)</label><div class="pref">${cabs.map(x=>{const p=a.pref.indexOf(x.c);return`<button class="chip" data-pc="${esc(x.c)}" aria-pressed="${p>=0}">${p>=0?`<b>${p+1}</b>`:''}${esc(x.n)}</button>`}).join('')}</div>
+  <label>Cabinas preferidas, en orden</label><div class="pref">${cabs.map(x=>{const p=a.pref.indexOf(x.c);return`<button class="chip" data-pc="${esc(x.c)}" aria-pressed="${p>=0}">${p>=0?`<b>${p+1}</b>`:''}${esc(x.n)}</button>`}).join('')}</div>
   <div class="err" id="err"></div>
-  <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="cancel">Cancelar</button><button class="btn grow" id="ok">Guardar</button></div>`;
+  <div class="row" style="margin-top:6px"><button class="btn ghost grow" id="cancel">Cancelar</button><button class="btn grow" id="ok">Guardar</button></div>`;
   $('#shBody').querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{a.wd=+b.dataset.wd;draw()});
   $('#shBody').querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const c=b.dataset.pc,i=a.pref.indexOf(c);i>=0?a.pref.splice(i,1):a.pref.push(c);draw()});
   $('#aS').onchange=e=>a.s=+e.target.value;$('#aL').onchange=e=>a.len=+e.target.value;
   $('#cancel').onclick=()=>$('#sheet').classList.remove('on');
   $('#ok').onclick=()=>{if(a.s+a.len>SLOTS){$('#err').textContent='Debe terminar antes de las 21:00.';return}if(!a.pref.length){$('#err').textContent='Elige al menos una cabina.';return}
-   autos.push({...a,id:Date.now(),on:true});$('#sheet').classList.remove('on');syncAutos();toast('Horario automático guardado')}};
+   autos.push({...a,id:Date.now(),on:true});$('#sheet').classList.remove('on');syncAutos();toast('Horario guardado')}};
  draw();$('#sheet').classList.add('on')}
 
+// --- navegación ---
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3000)}
-function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('#hdrReserve').style.display=v==='reservar'?'':'none';save('cab_tab',v);scrollTo(0,0);
- if(v==='mias'&&!DEMO)call('/mias').then(j=>{mine=mine.filter(m=>!m.codex).concat(j.mias.map(m=>({id:m.dia+m.c+m.ini,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:'',codex:true})));save('cab_mine',mine);renderMine()}).catch(e=>toast(e.message))}
+function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));save('cab_tab',v);scrollTo(0,0);
+ if(v==='reservas'&&!DEMO)call('/mias').then(j=>{mine=mine.filter(m=>!m.codex).concat(j.mias.map(fromCodex));save('cab_mine',mine);renderMine();renderHome()}).catch(e=>toast(e.message))}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.d)showDay(t.dataset.d);
  else if(t.dataset.z){st.zone=t.dataset.z;renderDays();renderGrid()}
- else if(t.classList.contains('dot')){const c=t.dataset.c,i=+t.dataset.i;if(free(st.day,c,i))openBook(c,i);else{const m=mineAt(st.day,c,i);if(m)toast(`Tu reserva: ${m.n} ${slotTime(m.s)}–${slotTime(m.s+m.len)}`)}}
+ else if(t.dataset.h){st.hour=+t.dataset.h;renderHome()}
+ else if(t.dataset.zone){st.zone=t.dataset.zone;st.day=homeDay();show('cabinas');showDay()}
+ else if(t.dataset.book)openBook(homeDay(),t.dataset.book,st.hour);
+ else if(t.classList.contains('dot')){const c=t.dataset.c,i=+t.dataset.i;const m=mineAt(st.day,c,i);if(m)toast(`Tu reserva: ${m.n} ${slotTime(m.s)}–${slotTime(m.s+m.len)}`);else if(free(st.day,c,i))openBook(st.day,c,i)}
  else if(t.dataset.v)show(t.dataset.v);
- else if(t.dataset.del){mine=mine.filter(m=>String(m.id)!==t.dataset.del);save('cab_mine',mine);renderMine();renderGrid();toast('Reserva anulada')}
+ else if(t.dataset.del){mine=mine.filter(m=>String(m.id)!==t.dataset.del);save('cab_mine',mine);renderMine();renderGrid();renderHome();toast('Reserva anulada')}
  else if(t.dataset.tog){const a=autos.find(a=>String(a.id)===t.dataset.tog);a.on=!a.on;syncAutos()}
  else if(t.dataset.delauto){autos=autos.filter(a=>String(a.id)!==t.dataset.delauto);syncAutos()}
  else if(t.id==='newAuto')openAuto()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
 
-function showLogin(){const u=load('cab_user','');$('#lu').value=u;$('#lr').checked=load('cab_rem',true);$('#login').classList.add('on');setTimeout(()=>(u?$('#lp'):$('#lu')).focus(),50)}
+// --- sesión ---
+function showLogin(){const u=load('cab_user','');$('#lu').value=u;$('#lr').checked=load('cab_rem',true);$('#login').classList.add('on')}
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const u=$('#lu').value.trim(),p=$('#lp').value;
  if(!u||!p){$('#lerr').textContent='Escribe tu usuario y tu contraseña.';return}
  const rem=$('#lr').checked;save('cab_rem',rem);save('cab_user',rem?u:'');
  const b=e.target.querySelector('.btn');b.disabled=true;b.textContent='Entrando en Codex…';$('#lerr').textContent='';
  try{
   let nombre=u;
-  if(!DEMO){const j=await call('/login',{user:u,pass:p});nombre=j.nombre;try{localStorage.removeItem('cab_token');sessionStorage.removeItem('cab_token')}catch(e){}token=j.token;try{(rem?localStorage:sessionStorage).setItem('cab_token',token)}catch(e){}}
-  else{token='demo';try{sessionStorage.setItem('cab_token','demo')}catch(e){}}
-  save('cab_name',nombre);$('#whoami').textContent=nombre;$('#lp').value='';$('#login').classList.remove('on');toast('Hola, '+nombre.split(' ')[0]);
-  for(const k in data)delete data[k];showDay(st.day,true);
+  try{localStorage.removeItem('cab_token');sessionStorage.removeItem('cab_token')}catch(e){}
+  if(!DEMO){const j=await call('/login',{user:u,pass:p});nombre=j.nombre;token=j.token}else token='demo';
+  try{(rem?localStorage:sessionStorage).setItem('cab_token',token)}catch(e){}
+  save('cab_name',nombre);$('#whoami').textContent=nombre;$('#lp').value='';$('#login').classList.remove('on');
+  for(const k in data)delete data[k];renderHome();showDay(null,true);
  }catch(err){$('#lerr').textContent=err.message}
  finally{b.disabled=false;b.textContent='Entrar'}});
 $('#logout').onclick=()=>{token='';try{localStorage.removeItem('cab_token');sessionStorage.removeItem('cab_token')}catch(e){}showLogin()};
 
 if(!DEMO)$('#demoTag').hidden=true;
-renderDays();renderMine();renderAutos();show(load('cab_tab','reservar'));
-if(token){$('#whoami').textContent=load('cab_name','');showDay(st.day)}else{renderGrid();showLogin()}
+$('#whoami').textContent=load('cab_name','');
+renderDays();renderMine();renderAutos();renderHome();show(load('cab_tab','inicio'));
+if(token)showDay();else{renderGrid();showLogin()}
+setInterval(renderHome,60000);
 }
 </script>
 </body>
