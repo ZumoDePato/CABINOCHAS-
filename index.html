@@ -95,6 +95,14 @@ ul.rules{margin:0;padding:0;list-style:none}
 ul.rules li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 ul.rules li:last-child{border:0}
 ul.rules b{color:var(--brass);white-space:nowrap}
+.login{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;background-image:inherit}
+.login.on{display:flex}
+.login form{width:100%;max-width:380px}
+.login .logo{display:grid;grid-template-columns:repeat(3,22px);gap:10px;justify-content:center;margin-bottom:18px}
+.login .logo i{width:22px;height:22px;border-radius:50%;background:var(--free)}
+.login .logo i:nth-child(5){background:var(--brass)}.login .logo i:nth-child(1),.login .logo i:nth-child(9){background:var(--busy);border:1px solid var(--line)}
+.check{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:var(--ink);font-size:15px;cursor:pointer}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--brass)}
 </style>
 </head>
 <body>
@@ -136,6 +144,7 @@ ul.rules b{color:var(--brass);white-space:nowrap}
       <li><span>Descripción</span><b>Obligatoria</b></li>
     </ul></div>
     <p class="muted">Tomadas de la página del Aulario de Codex. La app no te deja hacer reservas que se salten estas normas.</p>
+    <div class="card row" style="margin-top:18px"><div class="grow"><div class="muted">Sesión iniciada como</div><div class="big" id="whoami"></div></div><button class="btn danger" id="logout">Salir</button></div>
   </div></section>
 </main>
 
@@ -150,6 +159,17 @@ ul.rules b{color:var(--brass);white-space:nowrap}
   <div class="grip"></div>
   <div id="shBody"></div>
 </div></div>
+<div class="login" id="login"><form id="loginForm" autocomplete="on">
+  <div class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1 style="text-align:center">Cabinochas</h1>
+  <p class="sub" style="text-align:center;margin-bottom:18px">Entra con tu usuario de Codex</p>
+  <label for="lu">Usuario</label><input id="lu" name="username" autocomplete="username" autocapitalize="off" spellcheck="false">
+  <label for="lp">Contraseña</label><input id="lp" name="password" type="password" autocomplete="current-password">
+  <label class="check"><input type="checkbox" id="lr" checked> Guardar usuario</label>
+  <div class="err" id="lerr"></div>
+  <button class="btn" style="width:100%;margin-top:6px">Entrar</button>
+  <p class="muted" style="text-align:center;font-size:13px">Tu contraseña solo se usa para entrar en Codex y no se guarda en ningún servidor.</p>
+</form></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -275,6 +295,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.id==='newAuto')openAuto()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
+
+function showLogin(){const u=load('cab_user','');$('#lu').value=u;$('#lr').checked=load('cab_rem',true);$('#login').classList.add('on');setTimeout(()=>(u?$('#lp'):$('#lu')).focus(),50)}
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const u=$('#lu').value.trim(),p=$('#lp').value;
+ if(!u||!p){$('#lerr').textContent='Escribe tu usuario y tu contraseña.';return}
+ const rem=$('#lr').checked;save('cab_rem',rem);save('cab_user',rem?u:'');
+ try{sessionStorage.setItem('cab_session',u)}catch(e){}
+ $('#lp').value='';$('#lerr').textContent='';$('#login').classList.remove('on');$('#whoami').textContent=u;toast('Hola, '+u)});
+$('#logout').onclick=()=>{try{sessionStorage.removeItem('cab_session')}catch(e){}showLogin()};
+let sess='';try{sess=sessionStorage.getItem('cab_session')||''}catch(e){}
+if(sess)$('#whoami').textContent=sess;else showLogin();
 refresh();show(load('cab_tab','reservar'));
 }
 </script>
