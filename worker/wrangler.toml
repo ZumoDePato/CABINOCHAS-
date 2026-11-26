@@ -1,0 +1,13 @@
+name = "cabinochas"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Reserva automática: comprueba cada hora el día que entra en plazo
+[triggers]
+crons = ["5 * * * *"]
+
+# Crea el almacén con: npx wrangler kv namespace create CABINOCHAS
+# y pega aquí el id que te dé
+# [[kv_namespaces]]
+# binding = "KV"
+# id = "PEGA_AQUI_EL_ID"

@@ -85,6 +85,7 @@ input,select{width:100%;font:16px Inter;color:var(--ink);background:var(--wood);
 .seg .chip{min-width:64px}
 .chip:disabled{opacity:.3}
 .err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
+.load{opacity:.45;pointer-events:none;transition:opacity .2s}
 .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--brass);color:#24170f;font-weight:600;padding:10px 18px;border-radius:20px;z-index:50;display:none;max-width:90vw;text-align:center}
 .switch{width:52px;height:30px;border-radius:15px;background:var(--busy);border:1px solid var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:.2s}
@@ -108,7 +109,7 @@ ul.rules b{color:var(--brass);white-space:nowrap}
 <body>
 <header>
   <div class="row"><div class="grow"><h1>Cabinas</h1><div class="sub" id="sub">Real Conservatorio Superior de Música de Madrid</div></div></div>
-  <span class="demo">Modo demostración · datos de ejemplo</span>
+  <span class="demo" id="demoTag">Modo demostración · datos de ejemplo</span>
   <div id="hdrReserve">
     <div class="days" id="days"></div>
     <div class="chips" id="zones"></div>
@@ -117,9 +118,9 @@ ul.rules b{color:var(--brass);white-space:nowrap}
 
 <main>
   <section class="view on" id="v-reservar">
-    <div class="legend" style="padding-top:10px"><span><i style="background:var(--free)"></i>Libre</span><span><i style="background:var(--busy);border:1px solid var(--line)"></i>Ocupada</span><span><i style="background:var(--brass)"></i>Tuya</span></div>
+    <div class="legend" style="padding-top:10px"><span><i style="background:var(--free)"></i>Libre</span><span>Hueco vacío: ocupada</span><span><i style="background:var(--brass)"></i>Tuya</span></div>
     <div class="board"><table id="grid"></table></div>
-    <p class="note">Toca una casilla libre para reservar. Cada casilla es media hora.</p>
+    <p class="note" id="gridNote">Toca una casilla libre para reservar. Cada casilla es media hora.</p>
   </section>
 
   <section class="view" id="v-mias"><div class="pane"><h2>Mis cabinas</h2><div id="mias"></div></div></section>
@@ -168,19 +169,19 @@ ul.rules b{color:var(--brass);white-space:nowrap}
   <label class="check"><input type="checkbox" id="lr" checked> Guardar usuario</label>
   <div class="err" id="lerr"></div>
   <button class="btn" style="width:100%;margin-top:6px">Entrar</button>
-  <p class="muted" style="text-align:center;font-size:13px">Tu contraseña solo se usa para entrar en Codex y no se guarda en ningún servidor.</p>
+  <p class="muted" style="text-align:center;font-size:13px">Tu contraseña se guarda cifrada solo en este móvil y se usa únicamente para entrar en Codex.</p>
 </form></div>
 <div class="toast" id="toast"></div>
 
 <script>
 {
-const CABINAS=[
- {c:'301',n:'1C1',z:'1ª planta',x:'S1'},{c:'321',n:'CS1',z:'1ª planta'},
- {c:'315',n:'-1C1',z:'Sótano'},{c:'316',n:'-1C2',z:'Sótano'},{c:'317',n:'-1C3',z:'Sótano'},{c:'318',n:'-1C4',z:'Sótano'},{c:'319',n:'-1C5',z:'Sótano'},{c:'323',n:'-1C6',z:'Sótano'},{c:'324',n:'-1C7',z:'Sótano'},
- {c:'327',n:'2C1',z:'2ª planta'},{c:'328',n:'2C2',z:'2ª planta'},{c:'329',n:'2C3',z:'2ª planta'},{c:'330',n:'2C4',z:'2ª planta'},{c:'320',n:'2C5',z:'2ª planta'},{c:'332',n:'2C6',z:'2ª planta'},{c:'331',n:'2C7',z:'2ª planta'},{c:'333',n:'2C8',z:'2ª planta'},{c:'325',n:'2C9',z:'2ª planta'},{c:'326',n:'2C10',z:'2ª planta'},{c:'335',n:'2C11',z:'2ª planta'},{c:'336',n:'2C12',z:'2ª planta'},{c:'337',n:'2C13',z:'2ª planta'},{c:'338',n:'2C14',z:'2ª planta'},{c:'322',n:'2C15',z:'2ª planta'}];
-const ZONES=['Todas','Sótano','1ª planta','2ª planta'];
+// Dirección del servidor (Cloudflare Worker). Vacía = modo demostración.
+const API='';
+const DEMO=!API;
 const RULES={perDay:3,active:15,maxMin:120,ahead:7,start:9,end:21};
 const SLOTS=(RULES.end-RULES.start)*2;
+const ZONES=['Cabinas','Sótano','1ª planta','2ª planta','Aulas'];
+const zoneOf=n=>/^-1C/i.test(n)?'Sótano':/^(1C|CS)/i.test(n)?'1ª planta':/^2C/i.test(n)?'2ª planta':'Aulas';
 const DN=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],DL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],ML=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -188,36 +189,70 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const slotTime=i=>{const m=RULES.start*60+i*30;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const toSlot=t=>{const[h,m]=t.split(':').map(Number);return(h*60+m-RULES.start*60)/30};
 const fmtDate=s=>{const d=new Date(s+'T12:00');return DL[d.getDay()]+' '+d.getDate()+' de '+ML[d.getMonth()]};
 
+const DEMO_CAB=[['301','1C1 (S1)'],['321','CS1'],['315','-1C1'],['316','-1C2'],['317','-1C3'],['318','-1C4'],['319','-1C5'],['323','-1C6'],['324','-1C7'],['327','2C1'],['328','2C2'],['329','2C3'],['330','2C4'],['320','2C5'],['332','2C6'],['331','2C7'],['333','2C8'],['325','2C9'],['326','2C10'],['335','2C11'],['336','2C12'],['337','2C13'],['338','2C14'],['322','2C15']].map(([c,n])=>({c,n}));
+
+let token='';try{token=localStorage.getItem('cab_token')||sessionStorage.getItem('cab_token')||''}catch(e){}
 let mine=load('cab_mine',[]),autos=load('cab_autos',[]);
 const today=new Date();today.setHours(12,0,0,0);
 const DAYS=[...Array(RULES.ahead+1)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
-let st={day:iso(DAYS[0]),zone:'Todas',sel:null};
+let st={day:iso(DAYS[0]),zone:'Cabinas',sel:null};
+const data={};
 
-// ocupación de ejemplo, estable por día y cabina
+async function call(path,body={}){
+ const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,token})});
+ const j=await r.json().catch(()=>({error:'Respuesta no válida del servidor'}));
+ if(j.token&&path!=='/login')setToken(j.token,true);
+ if(r.status===401&&path!=='/login'){showLogin();throw new Error(j.error||'Vuelve a entrar')}
+ if(!r.ok)throw new Error(j.error||'Error '+r.status);
+ return j}
+function setToken(t,keep){token=t;try{if(keep&&localStorage.getItem('cab_token')!==null||load('cab_rem',true))localStorage.setItem('cab_token',t);else sessionStorage.setItem('cab_token',t)}catch(e){}}
+
+// --- datos de un día ---
 function rnd(seed){let h=2166136261;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),16777619);return()=>((h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909))>>>0)/4294967296}
-const occCache={};
-function occ(day,c){const k=day+c;if(occCache[k])return occCache[k];const r=rnd(k),a=Array(SLOTS).fill(false);let i=Math.floor(r()*3);while(i<SLOTS){if(r()<.5){const len=2+Math.floor(r()*3);for(let j=i;j<Math.min(SLOTS,i+len);j++)a[j]=true;i+=len}i+=1+Math.floor(r()*3)}return occCache[k]=a}
+function demoDay(day){const occ={};for(const x of DEMO_CAB){const r=rnd(day+x.c),a=Array(SLOTS).fill(false);let i=Math.floor(r()*3);while(i<SLOTS){if(r()<.5){const len=2+Math.floor(r()*3);for(let j=i;j<Math.min(SLOTS,i+len);j++)a[j]=true;i+=len}i+=1+Math.floor(r()*3)}occ[x.c]=a}return{aulas:DEMO_CAB.map(x=>({...x,z:zoneOf(x.n)})),occ}}
+async function getDay(day,force){
+ if(data[day]&&!force)return data[day];
+ if(DEMO)return data[day]=demoDay(day);
+ const j=await call('/dia',{dia:day});
+ const occ={};
+ for(const a of j.aulas){const arr=Array(SLOTS).fill(false);for(const[x,y]of(j.ocupado[a.c]||[]))for(let i=0;i<SLOTS;i++){const s=RULES.start*60+i*30;if(x<s+30&&y>s)arr[i]=true}occ[a.c]=arr}
+ mine=mine.filter(m=>m.day!==day).concat(j.mias.map(m=>({id:m.dia+m.c+m.ini,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:'',codex:true})));
+ save('cab_mine',mine);
+ return data[day]={aulas:j.aulas.map(a=>({...a,z:zoneOf(a.n)})),occ}}
+
+const cur=()=>data[st.day];
 const mineAt=(day,c,i)=>mine.find(m=>m.day===day&&m.c===c&&i>=m.s&&i<m.s+m.len);
-const isPast=(day,i)=>{if(day!==iso(today))return false;const n=new Date();return RULES.start*60+i*30<=n.getHours()*60+n.getMinutes()};
-const free=(day,c,i)=>i<SLOTS&&!occ(day,c)[i]&&!mineAt(day,c,i)&&!isPast(day,i);
+const isPast=(day,i)=>{if(day!==iso(today))return false;const n=new Date();return RULES.start*60+i*30+30<=n.getHours()*60+n.getMinutes()};
+const free=(day,c,i)=>{const d=data[day];return d&&i<SLOTS&&!d.occ[c]?.[i]&&!mineAt(day,c,i)&&!isPast(day,i)};
 
 function renderDays(){$('#days').innerHTML=DAYS.map((d,i)=>`<button class="day" data-d="${iso(d)}" aria-pressed="${iso(d)===st.day}"><small>${i?DN[d.getDay()]:'Hoy'}</small><b>${d.getDate()}</b></button>`).join('');
  $('#zones').innerHTML=ZONES.map(z=>`<button class="chip" data-z="${z}" aria-pressed="${z===st.zone}">${z}</button>`).join('')}
 function renderGrid(){
- const list=CABINAS.filter(x=>st.zone==='Todas'||x.z===st.zone);
+ const d=cur();
+ if(!d){$('#grid').innerHTML='<tbody><tr><td class="note" style="padding:30px">Cargando cabinas…</td></tr></tbody>';return}
+ const list=d.aulas.filter(x=>st.zone==='Cabinas'?x.z!=='Aulas':x.z===st.zone);
+ if(!list.length){$('#grid').innerHTML='<tbody><tr><td class="note" style="padding:30px">No hay aulas que puedas reservar aquí.</td></tr></tbody>';return}
  let h='<thead><tr><th class="name">Cabina</th>';
  for(let i=0;i<SLOTS;i+=2)h+=`<th colspan="2">${slotTime(i)}</th>`;
  h+='</tr></thead><tbody>';
  for(const x of list){h+=`<tr><th class="name" scope="row">${esc(x.n)}<small>${esc(x.z)}</small></th>`;
-  const o=occ(st.day,x.c);
+  const o=d.occ[x.c]||[];
   for(let i=0;i<SLOTS;i++){const m=mineAt(st.day,x.c,i),p=isPast(st.day,i),sel=st.sel&&st.sel.c===x.c&&i>=st.sel.s&&i<st.sel.s+st.sel.len;
-   const cls=sel?'sel':m?'mine':o[i]?'busy':p?'past':'';
-   const lab=`${x.n} ${slotTime(i)} ${m?'reservada por ti':o[i]?'ocupada':p?'pasada':'libre'}`;
-   h+=`<td class="c${i%2?'':' h'}"><button class="dot ${cls}" data-c="${x.c}" data-i="${i}" aria-label="${lab}" ${o[i]||p?'tabindex="-1"':''}></button></td>`}
+   const busy=o[i]&&!m;
+   const cls=sel?'sel':m?'mine':busy?'busy':p?'past':'';
+   const lab=`${x.n} ${slotTime(i)} ${m?'reservada por ti':busy?'ocupada':p?'pasada':'libre'}`;
+   h+=(busy||p)&&!sel?`<td class="c${i%2?'':' h'}" aria-label="${esc(lab)}"></td>`:`<td class="c${i%2?'':' h'}"><button class="dot ${cls}" data-c="${esc(x.c)}" data-i="${i}" aria-label="${esc(lab)}"></button></td>`}
   h+='</tr>'}
  $('#grid').innerHTML=h+'</tbody>'}
+
+async function showDay(day,force){st.day=day;renderDays();renderGrid();
+ if(data[day]&&!force)return;
+ $('.board').classList.add('load');
+ try{await getDay(day,force);renderGrid();renderMine()}catch(e){toast(e.message)}
+ finally{$('.board').classList.remove('load')}}
 
 function check(day,c,s,len){
  if(len*30>RULES.maxMin)return'Máximo 2 horas por reserva.';
@@ -228,9 +263,9 @@ function check(day,c,s,len){
  return''}
 
 function openBook(c,s){
- const x=CABINAS.find(k=>k.c===c);let len=Math.min(4,[1,2,3,4].filter(l=>!check(st.day,c,s,l)).pop()||1);
+ const x=cur().aulas.find(k=>k.c===c);let len=[4,3,2,1].find(l=>!check(st.day,c,s,l))||1;
  st.sel={c,s,len};renderGrid();
- const draw=()=>{const opts=[1,2,3,4].map(l=>`<button class="chip" data-len="${l}" aria-pressed="${l===len}" ${check(st.day,c,s,l)?'disabled':''}>${l*30<60?'30 min':(l/2)+' h'}</button>`).join('');
+ const draw=()=>{const opts=[1,2,3,4].map(l=>`<button class="chip" data-len="${l}" aria-pressed="${l===len}" ${check(st.day,c,s,l)?'disabled':''}>${l<2?'30 min':(l/2)+' h'}</button>`).join('');
   const err=check(st.day,c,s,len);
   $('#shBody').innerHTML=`<div class="row"><div class="grow"><div class="muted">${esc(fmtDate(st.day))}</div><div class="big" id="shT">Cabina ${esc(x.n)}</div></div><div style="text-align:right"><div class="big">${slotTime(s)}</div><div class="muted">hasta ${slotTime(s+len)}</div></div></div>
   <label>Duración</label><div class="seg">${opts}</div>
@@ -239,9 +274,15 @@ function openBook(c,s){
   <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="cancel">Cancelar</button><button class="btn grow" id="ok" ${err?'disabled':''}>Reservar</button></div>`;
   $('#shBody').querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{len=+b.dataset.len;st.sel.len=len;renderGrid();draw()});
   $('#cancel').onclick=closeSheet;
-  $('#ok').onclick=()=>{const d=$('#desc').value.trim();if(!d){$('#err').textContent='Escribe una descripción.';return}
+  $('#ok').onclick=async()=>{const d=$('#desc').value.trim();if(!d){$('#err').textContent='Escribe una descripción.';return}
    const e=check(st.day,c,s,len);if(e){$('#err').textContent=e;return}
-   save('cab_desc',d);mine.push({id:Date.now(),day:st.day,c,n:x.n,s,len,d});save('cab_mine',mine);closeSheet();toast(`Reservada ${x.n} · ${slotTime(s)}–${slotTime(s+len)}`);refresh()}};
+   save('cab_desc',d);const ok=$('#ok');ok.disabled=true;ok.textContent='Reservando…';
+   try{
+    if(!DEMO)await call('/reservar',{dia:st.day,c,ini:slotTime(s),fin:slotTime(s+len),desc:d});
+    mine.push({id:Date.now(),day:st.day,c,n:x.n,s,len,d,codex:!DEMO});save('cab_mine',mine);
+    closeSheet();toast(`Reservada ${x.n} · ${slotTime(s)}–${slotTime(s+len)}`);
+    if(!DEMO)showDay(st.day,true);else{renderGrid();renderMine()}
+   }catch(err){$('#err').textContent=err.message;ok.disabled=false;ok.textContent='Reintentar'}}};
  draw();$('#sheet').classList.add('on');setTimeout(()=>$('#ok')&&$('#ok').focus(),50)}
 function closeSheet(){$('#sheet').classList.remove('on');st.sel=null;renderGrid()}
 
@@ -251,19 +292,22 @@ function renderMine(){
  if(!up.length){$('#mias').innerHTML='<div class="empty"><div class="ring"></div>Aún no tienes cabinas reservadas.<br>Toca una casilla verde en Reservar.</div>';return}
  let last='',h='';
  for(const m of up){if(m.day!==last){h+=`<div class="muted" style="margin:14px 0 8px;text-transform:capitalize">${esc(m.day===iso(today)?'Hoy · '+fmtDate(m.day):fmtDate(m.day))}</div>`;last=m.day}
-  h+=`<div class="card row"><div class="grow"><div class="big">${esc(m.n)}</div><div class="muted">${slotTime(m.s)} – ${slotTime(m.s+m.len)} · ${esc(m.d)}${m.auto?' · automática':''}</div></div><button class="btn danger" data-del="${m.id}">Anular</button></div>`}
- $('#mias').innerHTML=h+`<p class="muted">${up.length} de ${RULES.active} reservas activas.</p>`}
+  h+=`<div class="card row"><div class="grow"><div class="big">${esc(m.n)}</div><div class="muted">${slotTime(m.s)} – ${slotTime(m.s+m.len)}${m.d?' · '+esc(m.d):''}${m.auto?' · automática':''}</div></div>${DEMO?`<button class="btn danger" data-del="${m.id}">Anular</button>`:''}</div>`}
+ $('#mias').innerHTML=h+`<p class="muted">${up.length} de ${RULES.active} reservas activas.${DEMO?'':' Para anular una reserva, hazlo desde el Aulario de Codex.'}</p>`}
 
+function cabName(c){for(const d of Object.values(data)){const a=d.aulas.find(k=>k.c===c);if(a)return a.n}return c}
 function renderAutos(){
- $('#autos').innerHTML=autos.length?autos.map(a=>`<div class="card"><div class="row"><div class="grow"><div class="big" style="text-transform:capitalize">${esc(DL[a.wd])}s</div><div class="muted">${slotTime(a.s)} – ${slotTime(a.s+a.len)} · ${a.pref.map(c=>esc(CABINAS.find(k=>k.c===c).n)).join(' → ')}</div></div><button class="switch" role="switch" aria-label="Activar" aria-checked="${a.on}" data-tog="${a.id}"></button></div><div style="margin-top:10px;text-align:right"><button class="btn danger" data-delauto="${a.id}">Eliminar</button></div></div>`).join(''):'<div class="empty"><div class="ring"></div>Sin horarios automáticos.</div>'}
+ $('#autos').innerHTML=autos.length?autos.map(a=>`<div class="card"><div class="row"><div class="grow"><div class="big" style="text-transform:capitalize">${esc(DL[a.wd])}s</div><div class="muted">${slotTime(a.s)} – ${slotTime(a.s+a.len)} · ${a.pref.map(c=>esc(cabName(c))).join(' → ')}</div></div><button class="switch" role="switch" aria-label="Activar" aria-checked="${a.on}" data-tog="${a.id}"></button></div><div style="margin-top:10px;text-align:right"><button class="btn danger" data-delauto="${a.id}">Eliminar</button></div></div>`).join(''):'<div class="empty"><div class="ring"></div>Sin horarios automáticos.</div>'}
+async function syncAutos(){save('cab_autos',autos);renderAutos();if(DEMO)return;
+ try{await call('/auto',{reglas:autos.map(a=>({id:a.id,wd:a.wd,on:a.on,ini:slotTime(a.s),fin:slotTime(a.s+a.len),pref:a.pref,desc:load('cab_desc','Estudio')}))})}catch(e){toast(e.message)}}
 
 function openAuto(){
- let a={wd:1,s:2,len:4,pref:[]};
+ let a={wd:1,s:2,len:4,pref:[]};const cabs=(cur()||{aulas:[]}).aulas.filter(x=>x.z!=='Aulas');
  const draw=()=>{$('#shBody').innerHTML=`<div class="big" id="shT">Nuevo horario automático</div>
   <label>Día de la semana</label><div class="seg">${[1,2,3,4,5,6].map(w=>`<button class="chip" data-wd="${w}" aria-pressed="${w===a.wd}">${DN[w]}</button>`).join('')}</div>
   <div class="row"><div class="grow"><label for="aS">Desde</label><select id="aS">${[...Array(SLOTS)].map((_,i)=>`<option value="${i}" ${i===a.s?'selected':''}>${slotTime(i)}</option>`).join('')}</select></div>
   <div class="grow"><label for="aL">Duración</label><select id="aL">${[1,2,3,4].map(l=>`<option value="${l}" ${l===a.len?'selected':''}>${l*30} min</option>`).join('')}</select></div></div>
-  <label>Cabinas preferidas, en orden (toca para añadir)</label><div class="pref">${CABINAS.map(x=>{const p=a.pref.indexOf(x.c);return`<button class="chip" data-pc="${x.c}" aria-pressed="${p>=0}">${p>=0?`<b>${p+1}</b>`:''}${esc(x.n)}</button>`}).join('')}</div>
+  <label>Cabinas preferidas, en orden (toca para añadir)</label><div class="pref">${cabs.map(x=>{const p=a.pref.indexOf(x.c);return`<button class="chip" data-pc="${esc(x.c)}" aria-pressed="${p>=0}">${p>=0?`<b>${p+1}</b>`:''}${esc(x.n)}</button>`}).join('')}</div>
   <div class="err" id="err"></div>
   <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="cancel">Cancelar</button><button class="btn grow" id="ok">Guardar</button></div>`;
   $('#shBody').querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{a.wd=+b.dataset.wd;draw()});
@@ -271,41 +315,43 @@ function openAuto(){
   $('#aS').onchange=e=>a.s=+e.target.value;$('#aL').onchange=e=>a.len=+e.target.value;
   $('#cancel').onclick=()=>$('#sheet').classList.remove('on');
   $('#ok').onclick=()=>{if(a.s+a.len>SLOTS){$('#err').textContent='Debe terminar antes de las 21:00.';return}if(!a.pref.length){$('#err').textContent='Elige al menos una cabina.';return}
-   autos.push({...a,id:Date.now(),on:true});save('cab_autos',autos);$('#sheet').classList.remove('on');renderAutos();toast('Horario automático guardado')}};
+   autos.push({...a,id:Date.now(),on:true});$('#sheet').classList.remove('on');syncAutos();toast('Horario automático guardado')}};
  draw();$('#sheet').classList.add('on')}
 
-// demo: aplica los automáticos a los días dentro del plazo
-function runAutos(){for(const a of autos.filter(a=>a.on))for(const d of DAYS){if(d.getDay()!==a.wd)continue;const day=iso(d);
- if(mine.some(m=>m.day===day&&m.auto===a.id))continue;
- for(const c of a.pref){if(!check(day,c,a.s,a.len)){const x=CABINAS.find(k=>k.c===c);mine.push({id:Date.now()+Math.random(),day,c,n:x.n,s:a.s,len:a.len,d:load('cab_desc','Estudio'),auto:a.id});break}}}
- save('cab_mine',mine)}
-
-let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',2600)}
-function refresh(){runAutos();renderDays();renderGrid();renderMine();renderAutos()}
-function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v===v));if(document.querySelector('nav [aria-current]'))document.querySelector('nav [aria-current]').setAttribute('aria-current','page');$('#hdrReserve').style.display=v==='reservar'?'':'none';save('cab_tab',v);scrollTo(0,0)}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3000)}
+function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('#hdrReserve').style.display=v==='reservar'?'':'none';save('cab_tab',v);scrollTo(0,0);
+ if(v==='mias'&&!DEMO)call('/mias').then(j=>{mine=mine.filter(m=>!m.codex).concat(j.mias.map(m=>({id:m.dia+m.c+m.ini,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:'',codex:true})));save('cab_mine',mine);renderMine()}).catch(e=>toast(e.message))}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
- if(t.dataset.d){st.day=t.dataset.d;renderDays();renderGrid()}
+ if(t.dataset.d)showDay(t.dataset.d);
  else if(t.dataset.z){st.zone=t.dataset.z;renderDays();renderGrid()}
  else if(t.classList.contains('dot')){const c=t.dataset.c,i=+t.dataset.i;if(free(st.day,c,i))openBook(c,i);else{const m=mineAt(st.day,c,i);if(m)toast(`Tu reserva: ${m.n} ${slotTime(m.s)}–${slotTime(m.s+m.len)}`)}}
  else if(t.dataset.v)show(t.dataset.v);
  else if(t.dataset.del){mine=mine.filter(m=>String(m.id)!==t.dataset.del);save('cab_mine',mine);renderMine();renderGrid();toast('Reserva anulada')}
- else if(t.dataset.tog){const a=autos.find(a=>String(a.id)===t.dataset.tog);a.on=!a.on;save('cab_autos',autos);refresh()}
- else if(t.dataset.delauto){autos=autos.filter(a=>String(a.id)!==t.dataset.delauto);save('cab_autos',autos);renderAutos()}
+ else if(t.dataset.tog){const a=autos.find(a=>String(a.id)===t.dataset.tog);a.on=!a.on;syncAutos()}
+ else if(t.dataset.delauto){autos=autos.filter(a=>String(a.id)!==t.dataset.delauto);syncAutos()}
  else if(t.id==='newAuto')openAuto()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
 
 function showLogin(){const u=load('cab_user','');$('#lu').value=u;$('#lr').checked=load('cab_rem',true);$('#login').classList.add('on');setTimeout(()=>(u?$('#lp'):$('#lu')).focus(),50)}
-$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const u=$('#lu').value.trim(),p=$('#lp').value;
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const u=$('#lu').value.trim(),p=$('#lp').value;
  if(!u||!p){$('#lerr').textContent='Escribe tu usuario y tu contraseña.';return}
  const rem=$('#lr').checked;save('cab_rem',rem);save('cab_user',rem?u:'');
- try{sessionStorage.setItem('cab_session',u)}catch(e){}
- $('#lp').value='';$('#lerr').textContent='';$('#login').classList.remove('on');$('#whoami').textContent=u;toast('Hola, '+u)});
-$('#logout').onclick=()=>{try{sessionStorage.removeItem('cab_session')}catch(e){}showLogin()};
-let sess='';try{sess=sessionStorage.getItem('cab_session')||''}catch(e){}
-if(sess)$('#whoami').textContent=sess;else showLogin();
-refresh();show(load('cab_tab','reservar'));
+ const b=e.target.querySelector('.btn');b.disabled=true;b.textContent='Entrando en Codex…';$('#lerr').textContent='';
+ try{
+  let nombre=u;
+  if(!DEMO){const j=await call('/login',{user:u,pass:p});nombre=j.nombre;try{localStorage.removeItem('cab_token');sessionStorage.removeItem('cab_token')}catch(e){}token=j.token;try{(rem?localStorage:sessionStorage).setItem('cab_token',token)}catch(e){}}
+  else{token='demo';try{sessionStorage.setItem('cab_token','demo')}catch(e){}}
+  save('cab_name',nombre);$('#whoami').textContent=nombre;$('#lp').value='';$('#login').classList.remove('on');toast('Hola, '+nombre.split(' ')[0]);
+  for(const k in data)delete data[k];showDay(st.day,true);
+ }catch(err){$('#lerr').textContent=err.message}
+ finally{b.disabled=false;b.textContent='Entrar'}});
+$('#logout').onclick=()=>{token='';try{localStorage.removeItem('cab_token');sessionStorage.removeItem('cab_token')}catch(e){}showLogin()};
+
+if(!DEMO)$('#demoTag').hidden=true;
+renderDays();renderMine();renderAutos();show(load('cab_tab','reservar'));
+if(token){$('#whoami').textContent=load('cab_name','');showDay(st.day)}else{renderGrid();showLogin()}
 }
 </script>
 </body>
