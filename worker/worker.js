@@ -167,14 +167,15 @@ function analizar(html) {
 }
 
 function misReservas(info, iso) {
-  if (!info.nombre) return [];
-  const n = sinTildes(info.nombre).toLowerCase(), out = [], vistos = new Set();
+  // Codex solo pone el enlace «Para borrar esta reserva» en las reservas del propio alumno
+  const out = [], vistos = new Set();
   for (const t of info.textos) {
-    if (!sinTildes(t).toLowerCase().includes(n)) continue;
-    const h = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(t), a = /Aula:\s*(\d+)\s*-\s*([^\n]+)/.exec(t);
+    const b = /borrar_reserva_manual\('([^']+)'\s*,\s*'([^']*)'\)/.exec(t);
+    if (!b || vistos.has(b[1])) continue;
+    const h = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(t), a = /Aula:\s*(\d+)\s*-\s*([^<\n]+)/.exec(t);
     if (!h || !a) continue;
-    const k = a[1] + h[0]; if (vistos.has(k)) continue; vistos.add(k);
-    out.push({ dia: iso, c: a[1], n: a[2].trim(), ini: hhmm(+h[1] * 60 + +h[2]), fin: hhmm(+h[3] * 60 + +h[4]) });
+    vistos.add(b[1]);
+    out.push({ dia: iso, c: a[1], n: ent(a[2]).trim(), ini: hhmm(+h[1] * 60 + +h[2]), fin: hhmm(+h[3] * 60 + +h[4]), id: b[1], det: b[2] });
   }
   return out;
 }
@@ -184,6 +185,22 @@ const libre = (info, c, a, b) => !(info.ocupado[c] || []).some(([x, y]) => x < b
 function hoyMadrid(sum = 0) {
   const d = new Date(Date.now() + sum * 864e5);
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(d);
+}
+
+
+async function anular(env, s, { dia, id }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dia)) || !id) throw new HttpErr(400, 'Faltan datos');
+  if (dia < hoyMadrid(0)) throw new HttpErr(400, 'No se pueden anular reservas de días pasados');
+  const antes = misReservas(analizar(await listado(s.jar, dia)), dia);
+  const res = antes.find(r => r.id === id);
+  if (!res) throw new HttpErr(404, 'No encuentro esa reserva entre las tuyas (puede que ya esté anulada)');
+  const form = [['fecha', fechaCodex(dia)], ['filtro_Codigo_Aula[]', ''], ['filtro_hora_inicio', '9'], ['filtro_hora_fin', '21'], ['filtro_intervalo', '30'], ['filtro_Codigo_AulaServicios[]', ''], ['filtro_BloqueadoReserva[]', ''], ['filtro_vista', ''], ['td_height', '28'],
+    ['borrar_reserva_manual', 'SI'], ['borrar_reserva_periodica', ''], ['borrar_ID_Aulas_Reservas', id], ['borrar_reserva_horario_grupo', ''], ['borrar_Grupo', ''], ['borrar_Hora_Inicio', ''], ['borrar_Hora_Fin', ''], ['borrar_Aula', ''], ['miscrollX2', '0'], ['miscrollY2', '0']];
+  const r = await go(s.jar, AULA, { method: 'POST', form });
+  if (!/formu_reservar/.test(r.text)) throw new HttpErr(502, 'Codex no ha respondido al anular');
+  const despues = misReservas(analizar(r.text), dia);
+  if (despues.some(x => x.id === id)) throw new HttpErr(502, 'Codex no ha anulado la reserva');
+  return { ok: true, anulada: { dia, c: res.c, n: res.n, ini: res.ini, fin: res.fin } };
 }
 
 async function reservar(env, s, { dia, c, ini, fin, desc }) {
@@ -234,15 +251,7 @@ async function api(path, body, env) {
     }
     if (path === '/reservar') return reservar(env, s, body);
     if (path === '/ia') return asistente(env, s, body);
-    if (path === '/inspeccion') {
-      const h = await listado(s.jar, body.dia || hoyMadrid(0));
-      const trozos = [...h.matchAll(/anul|cancel|elimin|borra/gi)].slice(0, 40).map(m => h.slice(Math.max(0, m.index - 160), m.index + 240).replace(/\s+/g, ' '));
-      const forms = [...h.matchAll(/<form\b[^>]*>/gi)].map(m => m[0].slice(0, 200));
-      const funcs = [...h.matchAll(/function\s+(\w+)\s*\(([^)]*)\)/g)].map(m => m[1] + '(' + m[2] + ')');
-      const alumno = [...h.matchAll(/reservar_Alumno|alumno_nombre|Alumno:/gi)].slice(0, 12).map(m => h.slice(Math.max(0, m.index - 120), m.index + 220).replace(/\s+/g, ' '));
-      const info = analizar(h);
-      return { forms, funcs, trozos, alumno, nombre: info.nombre, alumnoId: info.alumno, textos: info.textos.slice(0, 6).map(t => t.replace(/\s+/g, ' ').slice(0, 300)), nTextos: info.textos.length, largo: h.length };
-    }
+    if (path === '/anular') return anular(env, s, body);
     if (path === '/auto') {
       if (!env.KV) throw new HttpErr(501, 'La reserva automática necesita el almacén KV');
       await env.KV.put('auto:' + s.t.u, JSON.stringify({ token: body.token, reglas: body.reglas || [] }));
