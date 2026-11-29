@@ -25,10 +25,11 @@ class Jar {
   header(url) { return Object.entries(this.c[new URL(url).hostname] || {}).map(([k, v]) => k + '=' + v).join('; '); }
 }
 
-async function go(jar, url, { method = 'GET', form } = {}) {
+async function go(jar, url, { method = 'GET', form, extra } = {}) {
   for (let i = 0; i < 10; i++) {
     const headers = { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' };
     const ck = jar.header(url); if (ck) headers.Cookie = ck;
+    if (extra && i === 0) Object.assign(headers, extra);
     let body;
     if (form) { body = new URLSearchParams(form).toString(); headers['Content-Type'] = 'application/x-www-form-urlencoded'; }
     let res; try { res = await fetch(url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(12000) }); } catch (e) { throw new HttpErr(504, 'No hay respuesta de ' + new URL(url).hostname + ' (' + (e.name || 'error') + ': ' + (e.message || '') + ')'); }
@@ -101,7 +102,8 @@ async function entrar(user, pass) {
     const txt = ent(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); const i = txt.indexOf('[codex] Error'); const msg = (i >= 0 ? txt.slice(i) : txt).slice(0, 450);
     throw new HttpErr(401, 'Codex responde con error (' + pagina.split('/').pop() + '): ' + msg + ' · v7 · ' + jar.log.join(' | '));
   }
-  const buscar = h => formulario(h, /<form[^>]*codexpro_agenda_aulas_listado\.php[^>]*>([\s\S]*?)<\/form>/i);
+  let accionUrl = AULA, paginaForm = pagina;
+  const buscar = h => { const m = /<form[^>]*codexpro_agenda_aulas_listado\.php[^>]*>([\s\S]*?)<\/form>/i.exec(h); if (!m) return null; const ac = attr(m[0].slice(0, m[0].indexOf('>') + 1), 'action'); if (ac) { try { accionUrl = new URL(ac, paginaForm).href; } catch {} } return campos(m[1]); };
   const planes = h => [...h.matchAll(/(?:href|action)\s*=\s*["']([^"']*welcome\.do\?[^"']*(?:centreId|studyPlanId)[^"']*)["']/gi)].map(m => new URL(ent(m[1]), CODEX + '/codexpro/common/').href);
   let acceso = buscar(html);
   const vistos = [pagina];
@@ -109,7 +111,7 @@ async function entrar(user, pass) {
     let paginas = [html];
     if (!planes(html).length) { const c = await go(jar, CODEX + '/codexpro/common/context.do'); paginas.push(c.text); vistos.push(c.url); }
     for (const h of paginas) for (const u of planes(h)) {
-      const w = await go(jar, u); vistos.push(w.url); acceso = buscar(w.text); if (acceso) break;
+      const w = await go(jar, u); vistos.push(w.url); paginaForm = w.url; acceso = buscar(w.text); if (acceso) break;
       html = w.text;
     }
   }
@@ -118,10 +120,10 @@ async function entrar(user, pass) {
     const enlaces = [...html.matchAll(/href\s*=\s*["']([^"']*(?:welcome|aula|context)[^"']*)["']/gi)].map(m => m[1]).slice(0, 5).join(' | ');
     throw new HttpErr(502, 'No encuentro el acceso al Aulario. Páginas: ' + vistos.join(' > ') + ' · formularios: ' + (acciones || 'ninguno') + ' · enlaces: ' + (enlaces || 'ninguno'));
   }
-  const a = await go(jar, AULA, { method: 'POST', form: acceso });
+  const a = await go(jar, accionUrl, { method: 'POST', form: acceso, extra: { Referer: paginaForm, Origin: new URL(paginaForm).origin } });
   if (!/formu_reservar/.test(a.text)) {
     const t = ent(a.text.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 300);
-    throw new HttpErr(502, 'El Aulario no ha respondido como esperaba · v8 · ' + a.status + ' ' + a.url + ' · campos: ' + acceso.map(f => f[0] + '=' + String(f[1]).length).join(',') + ' · ' + t);
+    throw new HttpErr(502, 'El Aulario no ha respondido como esperaba · v9 · acción ' + accionUrl + ' · ' + a.status + ' ' + a.url + ' · campos: ' + acceso.map(f => f[0] + '=' + String(f[1]).length).join(',') + ' · ' + t);
   }
   const uid = b64((acceso.find(f => f[0] === 'user_id') || [])[1] || '');
   return { jar, html: a.text, uid };
