@@ -163,7 +163,7 @@ function analizar(html) {
   const alumno = /reservar_Alumno\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || '';
   const nombre = /reservar_Alumno_Nombre\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || /name=["']?reservar_Alumno_Nombre["']?[^>]*value=["']([^"']+)["']/i.exec(html)?.[1] || '';
   const textos = [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)].map(m => b64(m[1]));
-  return { aulas: aulas.filter(a => reservables.size ? reservables.has(a.c) : true), ocupado, alumno, nombre: ent(nombre), textos };
+  return { aulas: aulas.filter(a => /^(-?1C|CS|2C)\d/i.test(a.n) || (reservables.size ? reservables.has(a.c) : true)), ocupado, alumno, nombre: ent(nombre), textos };
 }
 
 function misReservas(info, iso) {
