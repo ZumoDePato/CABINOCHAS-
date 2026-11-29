@@ -172,6 +172,7 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
       <button class="chip" data-sug="Una cabina libre mañana de 17 a 19">Mañana de 17 a 19</button>
       <button class="chip" data-sug="Algo libre hoy por la tarde">Hoy por la tarde</button>
       <button class="chip" data-sug="Una hora en el sótano el viernes por la mañana">Sótano el viernes</button>
+      <button class="chip" data-sug="Un aula libre mañana por la tarde">Aula mañana</button>
     </div>
     <div class="chat" id="chat"></div>
     <form class="ask-form" id="iaForm" autocomplete="off"><input id="iaTxt" placeholder="Ej: cabina libre el lunes de 10 a 12" maxlength="200" aria-label="Qué necesitas"><button class="btn">Enviar</button></form>
@@ -437,7 +438,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  else if(t.dataset.iares){const[dia,c,ini,fin]=t.dataset.iares.split('|');t.disabled=true;
   try{await getDay(dia,true);const s=toSlot(ini),len=toSlot(fin)-s;if(!data[dia].aulas.some(a=>a.c===c))throw new Error('Esa cabina ya no está disponible');openBook(dia,c,s,len)}catch(err){toast(err.message)}
   finally{t.disabled=false}}});
-addMsg('bot','Hola. Dime qué cabina necesitas y cuándo, por ejemplo «una cabina libre mañana de 17 a 19».');
+addMsg('bot','Hola. Dime qué cabina o aula necesitas y cuándo, por ejemplo «una cabina libre mañana de 17 a 19» o «un aula el martes por la mañana».');
 
 
 // --- anular ---
