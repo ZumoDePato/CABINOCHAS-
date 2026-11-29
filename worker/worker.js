@@ -239,7 +239,9 @@ async function api(path, body, env) {
       const trozos = [...h.matchAll(/anul|cancel|elimin|borra/gi)].slice(0, 40).map(m => h.slice(Math.max(0, m.index - 160), m.index + 240).replace(/\s+/g, ' '));
       const forms = [...h.matchAll(/<form\b[^>]*>/gi)].map(m => m[0].slice(0, 200));
       const funcs = [...h.matchAll(/function\s+(\w+)\s*\(([^)]*)\)/g)].map(m => m[1] + '(' + m[2] + ')');
-      return { forms, funcs, trozos, largo: h.length };
+      const alumno = [...h.matchAll(/reservar_Alumno|alumno_nombre|Alumno:/gi)].slice(0, 12).map(m => h.slice(Math.max(0, m.index - 120), m.index + 220).replace(/\s+/g, ' '));
+      const info = analizar(h);
+      return { forms, funcs, trozos, alumno, nombre: info.nombre, alumnoId: info.alumno, textos: info.textos.slice(0, 6).map(t => t.replace(/\s+/g, ' ').slice(0, 300)), nTextos: info.textos.length, largo: h.length };
     }
     if (path === '/auto') {
       if (!env.KV) throw new HttpErr(501, 'La reserva automática necesita el almacén KV');
