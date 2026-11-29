@@ -31,7 +31,7 @@ async function go(jar, url, { method = 'GET', form } = {}) {
     const ck = jar.header(url); if (ck) headers.Cookie = ck;
     let body;
     if (form) { body = new URLSearchParams(form).toString(); headers['Content-Type'] = 'application/x-www-form-urlencoded'; }
-    const res = await fetch(url, { method, headers, body, redirect: 'manual' });
+    let res; try { res = await fetch(url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(12000) }); } catch (e) { throw new HttpErr(504, 'No hay respuesta de ' + new URL(url).hostname + ' (' + (e.name || 'error') + ': ' + (e.message || '') + ')'); }
     jar.set(url, res);
     const loc = res.headers.get('Location');
     if (res.status >= 300 && res.status < 400 && loc) { url = new URL(loc, url).href; method = 'GET'; form = undefined; continue; }
