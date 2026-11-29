@@ -233,6 +233,7 @@ async function api(path, body, env) {
       return { mias: out };
     }
     if (path === '/reservar') return reservar(env, s, body);
+    if (path === '/ia') return asistente(env, s, body);
     if (path === '/auto') {
       if (!env.KV) throw new HttpErr(501, 'La reserva automática necesita el almacén KV');
       await env.KV.put('auto:' + s.t.u, JSON.stringify({ token: body.token, reglas: body.reglas || [] }));
@@ -264,6 +265,113 @@ async function automatico(env) {
       } catch (e) { console.log('auto', k.name, e.message); }
     }
   }
+}
+
+
+// ---------- Asistente (IA gratuita de Cloudflare + datos reales del Aulario) ----------
+const DIAS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const ahoraMin = () => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()); return (+p.find(x => x.type === 'hour').value % 24) * 60 + +p.find(x => x.type === 'minute').value; };
+const fechaLarga = iso => { const d = new Date(iso + 'T12:00Z'); return DIAS_ES[d.getUTCDay()] + ' ' + d.getUTCDate() + ' de ' + MESES_ES[d.getUTCMonth()]; };
+const esCabina = n => /^(-?1C|CS|2C)\d/i.test(n);
+const zonaDe = n => /^-1C/i.test(n) ? 'Sótano' : /^(1C|CS)/i.test(n) ? '1ª planta' : /^2C/i.test(n) ? '2ª planta' : 'Aulas';
+const aMinutos = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
+
+function entenderSimple(txt, hoy) {
+  const t = sinTildes(String(txt).toLowerCase()), r = {};
+  const sumar = n => hoyMadrid(n);
+  if (/pasado manana/.test(t)) r.dia = sumar(2);
+  else if (/manana(?! por la| a la| de la)|\bmanana\b/.test(t) && !/por la manana|de la manana|esta manana/.test(t)) r.dia = sumar(1);
+  else if (/\bhoy\b/.test(t)) r.dia = hoy;
+  else {
+    for (let i = 0; i < 7 && !r.dia; i++) { const d = sumar(i), n = sinTildes(DIAS_ES[new Date(d + 'T12:00Z').getUTCDay()]); if (new RegExp('\\b' + n + '\\b').test(t)) r.dia = d; }
+    const f = /(\d{1,2})[\/-](\d{1,2})/.exec(t);
+    if (!r.dia && f) { const y = hoy.slice(0, 4); r.dia = `${y}-${f[2].padStart(2, '0')}-${f[1].padStart(2, '0')}`; }
+  }
+  const h = (x, y) => { let H = +x; if (H < 9) H += 12; return H * 60 + (y ? +y : 0); };
+  const rango = /(?:de|entre)\s+las?\s+(\d{1,2})(?:[:.h](\d{2}))?\s*(?:a|hasta|y)\s+las?\s+(\d{1,2})(?:[:.h](\d{2}))?/.exec(t) || /(\d{1,2})(?:[:.h](\d{2}))?\s*(?:a|-|hasta)\s*(\d{1,2})(?:[:.h](\d{2}))?\s*h?/.exec(t);
+  const una = /a las?\s+(\d{1,2})(?:[:.h](\d{2}))?/.exec(t);
+  if (rango && +rango[1] <= 21 && +rango[3] <= 21) { r.desde = hhmm(h(rango[1], rango[2])); r.hasta = hhmm(h(rango[3], rango[4])); }
+  else if (una) { r.desde = hhmm(h(una[1], una[2])); }
+  else if (/por la manana|de la manana|esta manana/.test(t)) { r.desde = '09:00'; r.hasta = '14:00'; }
+  else if (/por la tarde|de la tarde|esta tarde/.test(t)) { r.desde = '15:00'; r.hasta = '21:00'; }
+  else if (/mediodia/.test(t)) { r.desde = '12:00'; r.hasta = '15:00'; }
+  const d = /(\d+(?:[.,]\d+)?)\s*(?:h\b|hora)/.exec(t), mn = /(\d+)\s*min/.exec(t);
+  if (/media hora/.test(t)) r.duracion_min = 30; else if (/\buna hora\b|\bhora\b(?!s)/.test(t) && !d) r.duracion_min = 60; else if (/dos horas/.test(t)) r.duracion_min = 120; else if (mn) r.duracion_min = +mn[1]; else if (d) r.duracion_min = Math.round(parseFloat(d[1].replace(',', '.')) * 60);
+  if (/sotano/.test(t)) r.zona = 'Sótano'; else if (/primera planta|1ª|planta 1|1a planta/.test(t)) r.zona = '1ª planta'; else if (/segunda planta|2ª|planta 2|2a planta/.test(t)) r.zona = '2ª planta';
+  return r;
+}
+
+async function entenderIA(env, txt, hoy, prev) {
+  if (!env.AI) return {};
+  const now = ahoraMin();
+  const sys = `Eres el asistente de reservas de cabinas de estudio de un conservatorio. Hoy es ${DIAS_ES[new Date(hoy + 'T12:00Z').getUTCDay()]} ${hoy} (AAAA-MM-DD) y son las ${hhmm(now)}. Solo se puede reservar de 09:00 a 21:00, de hoy a 7 días vista. Extrae lo que pide el usuario y responde SOLO con un objeto JSON, sin texto alrededor: {"dia":"AAAA-MM-DD" o null,"desde":"HH:MM" o null,"hasta":"HH:MM" o null,"duracion_min":numero o null,"zona":"Sótano" o "1ª planta" o "2ª planta" o null}. Reglas: una hora suelta como "a las 5" es de la tarde (17:00); "mañana" es el día siguiente a hoy; "por la mañana" es 09:00-14:00; "por la tarde" 15:00-21:00. Si el usuario solo cambia un dato, conserva el resto del contexto anterior: ${JSON.stringify(prev || {})}.`;
+  try {
+    const out = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages: [{ role: 'system', content: sys }, { role: 'user', content: String(txt).slice(0, 400) }], max_tokens: 160, temperature: 0 });
+    const m = /\{[\s\S]*\}/.exec(String(out.response ?? out.result?.response ?? ''));
+    return m ? JSON.parse(m[0]) : {};
+  } catch { return {}; }
+}
+
+async function asistente(env, s, body) {
+  const txt = String(body.texto || '').trim();
+  if (!txt) throw new HttpErr(400, 'Escribe lo que necesitas');
+  const hoy = hoyMadrid(0), prev = body.prev || {};
+  const simple = entenderSimple(txt, hoy), ia = await entenderIA(env, txt, hoy, prev);
+  const pideAlgo = /cabin|libre|reserv|hora|hoy|manana|mañana|tarde|noche|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|\d/i.test(txt);
+  if (!pideAlgo) return { texto: 'Dime qué necesitas, por ejemplo: «una cabina libre mañana de 17 a 19» o «algo en el sótano hoy por la tarde». Te digo lo que hay libre y tú eliges.', opciones: [], intent: prev };
+  // La IA propone; lo que no entienda se completa con el análisis simple; lo que falte, con la conversación anterior
+  const v = (k) => ia[k] ?? simple[k] ?? prev[k] ?? null;
+  const meter = { dia: v('dia'), desde: v('desde'), hasta: v('hasta'), duracion_min: v('duracion_min'), zona: v('zona') };
+  let dia = /^\d{4}-\d{2}-\d{2}$/.test(String(meter.dia)) ? meter.dia : hoy;
+  const max = hoyMadrid(REGLAS.antelacion);
+  if (dia < hoy) dia = hoy;
+  if (dia > max) return { texto: `Solo se puede reservar con ${REGLAS.antelacion} días de antelación: hasta el ${fechaLarga(max)}.`, opciones: [], intent: { ...meter, dia: max } };
+  let desde = aMinutos(meter.desde), hasta = aMinutos(meter.hasta);
+  const ahora = ahoraMin();
+  if (desde == null) desde = REGLAS.inicio;
+  if (dia === hoy) desde = Math.max(desde, Math.ceil(ahora / 30) * 30);
+  desde = Math.max(REGLAS.inicio, Math.min(desde, REGLAS.fin - 30));
+  const puesta = hasta != null;
+  if (hasta == null) hasta = REGLAS.fin;
+  hasta = Math.min(REGLAS.fin, hasta);
+  if (hasta <= desde) hasta = Math.min(REGLAS.fin, desde + 60);
+  let dur = meter.duracion_min ? Math.max(30, Math.min(REGLAS.maxMin, Math.round(meter.duracion_min / 30) * 30)) : null;
+  const zona = ['Sótano', '1ª planta', '2ª planta'].includes(meter.zona) ? meter.zona : null;
+
+  const info = analizar(await listado(s.jar, dia));
+  const cabs = info.aulas.filter(a => esCabina(a.n) && (!zona || zonaDe(a.n) === zona));
+  const buscar = (d0, h0) => {
+    const res = [];
+    for (const a of cabs) {
+      let ini = null;
+      const cerrar = fin => {
+        if (ini == null) return;
+        const largo = fin - ini, necesita = dur || 30;
+        if (largo >= necesita) res.push({ c: a.c, n: a.n, z: zonaDe(a.n), dia, ini: hhmm(ini), fin: hhmm(dur ? ini + dur : Math.min(fin, ini + REGLAS.maxMin)), largo });
+        ini = null;
+      };
+      for (let t = d0; t < h0; t += 30) {
+        const pasado = dia === hoy && t + 30 <= ahora;
+        if (!pasado && libre(info, a.c, t, t + 30)) { if (ini == null) ini = t; } else cerrar(t);
+      }
+      cerrar(h0);
+    }
+    return res.sort((x, y) => x.ini.localeCompare(y.ini) || y.largo - x.largo || x.n.localeCompare(y.n, 'es', { numeric: true }));
+  };
+  let opciones = buscar(desde, hasta);
+  const franja = `de ${hhmm(desde)} a ${hhmm(hasta)}`, donde = zona ? ` en ${zona}` : '';
+  const intent = { dia, desde: hhmm(desde), hasta: puesta ? hhmm(hasta) : null, duracion_min: dur, zona };
+  const resumen = l => { const por = {}; for (const o of l) por[o.z] = (por[o.z] || new Set()).add(o.c); return Object.entries(por).map(([z, c]) => `${c.size} en ${z}`).join(', '); };
+  const unicas = l => { const v = new Set(); return l.filter(o => !v.has(o.c) && v.add(o.c)); };
+  if (opciones.length) {
+    const u = unicas(opciones);
+    return { texto: `El ${fechaLarga(dia)}${puesta || dia !== hoy ? ' ' + franja : ' desde las ' + hhmm(desde)}${donde} hay ${u.length} ${u.length === 1 ? 'cabina libre' : 'cabinas libres'} (${resumen(u)}). Te propongo estas; pulsa Reservar en la que quieras:`, opciones: u.slice(0, 6), intent };
+  }
+  // sin hueco: alternativas en el resto del día
+  const alt = unicas(buscar(REGLAS.inicio, REGLAS.fin)).slice(0, 5);
+  if (alt.length) return { texto: `El ${fechaLarga(dia)} ${franja}${donde} no queda ninguna cabina libre${dur ? ' para ' + dur + ' min seguidos' : ''}. Ese mismo día hay hueco a otras horas:`, opciones: alt, intent };
+  return { texto: `El ${fechaLarga(dia)} no queda ninguna cabina libre${donde}. Prueba con otro día.`, opciones: [], intent };
 }
 
 export default {

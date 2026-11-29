@@ -11,3 +11,7 @@ crons = ["5 * * * *"]
 # [[kv_namespaces]]
 # binding = "KV"
 # id = "PEGA_AQUI_EL_ID"
+
+# IA gratuita de Cloudflare (Workers AI) para el asistente de la app
+[ai]
+binding = "AI"

@@ -88,7 +88,7 @@ tbody tr+tr td,tbody tr+tr th{border-top:1px solid rgba(255,255,255,.035)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .load{opacity:.45;pointer-events:none;transition:opacity .2s}
 /* barra inferior */
-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(42,29,20,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;max-width:600px;margin:0 auto}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(42,29,20,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;max-width:600px;margin:0 auto}
 nav button{background:none;border:0;color:var(--mute);font-size:12px;padding:10px 0 9px;display:grid;justify-items:center;gap:3px;cursor:pointer;min-height:60px}
 nav svg{width:23px;height:23px}
 nav button[aria-current=page]{color:var(--brass)}
@@ -111,6 +111,18 @@ ul.rules li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;b
 ul.rules li:first-child{border:0}ul.rules b{color:var(--ink);font-weight:600;white-space:nowrap}
 .demo{display:inline-block;font-size:12px;color:var(--brass);border:1px solid var(--line);border-radius:20px;padding:2px 10px;margin-bottom:14px}
 .demo[hidden]{display:none}
+
+/* asistente */
+.chat{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.msg{max-width:88%;padding:12px 15px;border-radius:18px;line-height:1.45;font-size:15.5px;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--brass);color:#1c130d;border-bottom-right-radius:6px}
+.msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opt{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.opt .grow b{font-size:16px}
+.ask-form{position:sticky;bottom:92px;display:flex;gap:8px;background:var(--bg);padding:8px 0}
+.ask-form input{flex:1}
+.ask-form .btn{min-width:74px}
 /* login */
 .login{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px}
 .login.on{display:flex}.login form{width:100%;max-width:380px}
@@ -142,6 +154,18 @@ ul.rules li:first-child{border:0}ul.rules b{color:var(--ink);font-weight:600;whi
     <div class="legend"><span><i style="background:var(--free)"></i>Libre</span><span><i style="background:var(--brass)"></i>Tuya</span><span>Vacío: ocupada</span></div>
   </section>
 
+  <section class="view" id="v-ia">
+    <h2 class="hello" style="font-size:34px;margin-bottom:6px">Asistente</h2>
+    <p class="muted" style="margin-top:0">Pídeme lo que necesites con tus palabras y te digo qué hay libre.</p>
+    <div class="chips" id="iaSug">
+      <button class="chip" data-sug="Una cabina libre mañana de 17 a 19">Mañana de 17 a 19</button>
+      <button class="chip" data-sug="Algo libre hoy por la tarde">Hoy por la tarde</button>
+      <button class="chip" data-sug="Una hora en el sótano el viernes por la mañana">Sótano el viernes</button>
+    </div>
+    <div class="chat" id="chat"></div>
+    <form class="ask-form" id="iaForm" autocomplete="off"><input id="iaTxt" placeholder="Ej: cabina libre el lunes de 10 a 12" maxlength="200" aria-label="Qué necesitas"><button class="btn">Enviar</button></form>
+  </section>
+
   <section class="view" id="v-reservas">
     <h2 class="hello" style="font-size:34px;margin-bottom:16px">Mis reservas</h2>
     <div id="mias"></div>
@@ -170,6 +194,7 @@ ul.rules li:first-child{border:0}ul.rules b{color:var(--ink);font-weight:600;whi
 <nav>
   <button data-v="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>Inicio</button>
   <button data-v="cabinas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 20V4h12v16"/><path d="M4 20h16M14 12h.01"/></svg>Cabinas</button>
+  <button data-v="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>Asistente</button>
   <button data-v="reservas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Reservas</button>
   <button data-v="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</button>
 </nav>
@@ -300,8 +325,8 @@ function check(day,c,s,len){
  if(mine.filter(m=>m.day===day).length>=RULES.perDay)return'Ya tienes 3 reservas ese día (máximo).';
  if(mine.filter(m=>m.day>=iso(today)).length>=RULES.active)return'Ya tienes 15 reservas activas (máximo).';
  return''}
-function openBook(day,c,s){
- const x=data[day].aulas.find(k=>k.c===c);let len=[2,1,3,4].find(l=>!check(day,c,s,l))||1;
+function openBook(day,c,s,pref){
+ const x=data[day].aulas.find(k=>k.c===c);let len=(pref&&!check(day,c,s,pref))?pref:([2,1,3,4].find(l=>!check(day,c,s,l))||1);
  st.sel={day,c,s,len};renderGrid();
  const draw=()=>{const opts=[1,2,3,4].map(l=>`<button class="chip" data-len="${l}" aria-pressed="${l===len}" ${check(day,c,s,l)?'disabled':''}>${l<2?'30 min':(l/2)+' h'}</button>`).join('');
   const err=check(day,c,s,len);
@@ -375,6 +400,26 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.id==='newAuto')openAuto()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
+
+
+// --- asistente ---
+let iaIntent={};const chatEl=$('#chat');
+function addMsg(cls,html){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;chatEl.appendChild(d);d.scrollIntoView({block:'end',behavior:'smooth'});return d}
+function optsHtml(o){return `<div class="opts">${o.map(x=>`<div class="opt"><div class="door" style="width:38px;height:38px">${DOOR}</div><div class="grow"><b>${esc(x.n)}</b> <span class="muted">· ${esc(x.z)}</span><div class="muted">${x.dia===iso(today)?'Hoy':esc(fmtDate(x.dia))} · ${x.ini} – ${x.fin}</div></div><button class="btn sm" data-iares="${esc(x.dia)}|${esc(x.c)}|${x.ini}|${x.fin}">Reservar</button></div>`).join('')}</div>`}
+async function preguntar(txt){
+ txt=txt.trim();if(!txt)return;
+ addMsg('me',esc(txt));$('#iaTxt').value='';
+ if(DEMO){addMsg('bot','El asistente necesita estar conectado al servidor.');return}
+ const w=addMsg('bot','Mirando el Aulario…');
+ try{const j=await call('/ia',{texto:txt,prev:iaIntent});iaIntent=j.intent||iaIntent;w.innerHTML=esc(j.texto)+(j.opciones&&j.opciones.length?optsHtml(j.opciones):'');w.scrollIntoView({block:'end',behavior:'smooth'})}
+ catch(e){w.textContent='No he podido consultarlo: '+e.message}}
+$('#iaForm').addEventListener('submit',e=>{e.preventDefault();preguntar($('#iaTxt').value)});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.sug){show('ia');preguntar(t.dataset.sug)}
+ else if(t.dataset.iares){const[dia,c,ini,fin]=t.dataset.iares.split('|');t.disabled=true;
+  try{await getDay(dia,true);const s=toSlot(ini),len=toSlot(fin)-s;if(!data[dia].aulas.some(a=>a.c===c))throw new Error('Esa cabina ya no está disponible');openBook(dia,c,s,len)}catch(err){toast(err.message)}
+  finally{t.disabled=false}}});
+addMsg('bot','Hola. Dime qué cabina necesitas y cuándo, por ejemplo «una cabina libre mañana de 17 a 19».');
 
 // --- sesión ---
 function showLogin(){const u=load('cab_user','');$('#lu').value=u;$('#lr').checked=load('cab_rem',true);$('#login').classList.add('on')}
