@@ -262,7 +262,10 @@ async function getDay(day,force){
  const j=await call('/dia',{dia:day});
  const occ={};
  for(const a of j.aulas){const arr=Array(SLOTS).fill(false);for(const[x,y]of(j.ocupado[a.c]||[]))for(let i=0;i<SLOTS;i++){const s=RULES.start*60+i*30;if(x<s+30&&y>s)arr[i]=true}occ[a.c]=arr}
- mine=mine.filter(m=>m.day!==day).concat(j.mias.map(fromCodex));save('cab_mine',mine);
+ const deCodex=j.mias.map(fromCodex);
+ // Si no reconozco una reserva tuya en Codex, la conservo mientras su cabina siga ocupada (si se libera, la dan por anulada)
+ const guardadas=mine.filter(m=>m.day===day&&!deCodex.some(x=>x.c===m.c&&x.s===m.s)&&occ[m.c]&&Array.from({length:m.len},(_,k)=>m.s+k).every(i=>occ[m.c][i]));
+ mine=mine.filter(m=>m.day!==day).concat(deCodex,guardadas);save('cab_mine',mine);
  return data[day]={aulas:j.aulas.map(a=>({...a,z:zoneOf(a.n)})),occ}}
 
 const mineAt=(day,c,i)=>mine.find(m=>m.day===day&&m.c===c&&i>=m.s&&i<m.s+m.len);
@@ -388,7 +391,7 @@ function openAuto(){
 // --- navegación ---
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3000)}
 function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));save('cab_tab',v);scrollTo(0,0);
- if(v==='reservas'&&!DEMO)call('/mias').then(j=>{mine=mine.filter(m=>!m.codex).concat(j.mias.map(fromCodex));save('cab_mine',mine);renderMine();renderHome()}).catch(e=>toast(e.message))}
+ if(v==='reservas'&&!DEMO)call('/mias').then(j=>{const dc=j.mias.map(fromCodex);mine=mine.filter(m=>!dc.some(x=>x.day===m.day&&x.c===m.c&&x.s===m.s)).concat(dc);save('cab_mine',mine);renderMine();renderHome()}).catch(e=>toast(e.message))}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.d)showDay(t.dataset.d);
