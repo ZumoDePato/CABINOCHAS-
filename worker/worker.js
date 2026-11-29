@@ -12,7 +12,7 @@ class HttpErr extends Error { constructor(status, msg) { super(msg); this.status
 
 // ---------- HTTP con cookies ----------
 class Jar {
-  constructor(c = {}) { this.c = c; }
+  constructor(c = {}) { this.c = c; this.log = []; }
   set(url, res) {
     const host = new URL(url).hostname;
     const list = res.headers.getSetCookie ? res.headers.getSetCookie() : (res.headers.getAll ? res.headers.getAll('Set-Cookie') : []);
@@ -33,6 +33,7 @@ async function go(jar, url, { method = 'GET', form } = {}) {
     if (form) { body = new URLSearchParams(form).toString(); headers['Content-Type'] = 'application/x-www-form-urlencoded'; }
     let res; try { res = await fetch(url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(12000) }); } catch (e) { throw new HttpErr(504, 'No hay respuesta de ' + new URL(url).hostname + ' (' + (e.name || 'error') + ': ' + (e.message || '') + ')'); }
     jar.set(url, res);
+    jar.log.push(method[0] + ' ' + new URL(url).pathname.split('/').pop() + ' ' + res.status + ' c:' + (jar.header(url).match(/(^|; )[^=]+/g) || []).map(x => x.replace(/^; /, '')).join(',') + ' sc:' + (res.headers.getSetCookie ? res.headers.getSetCookie() : []).map(h => h.split('=')[0] + (/path=([^;]+)/i.exec(h)?.[1] || '')).join(','));
     const loc = res.headers.get('Location');
     if (res.status >= 300 && res.status < 400 && loc) { url = new URL(loc, url).href; method = 'GET'; form = undefined; continue; }
     const buf = await res.arrayBuffer();
@@ -98,7 +99,7 @@ async function entrar(user, pass) {
   if (/ExceptionPage/i.test(pagina)) { r = await go(jar, CODEX + '/codexpro/common/context.do'); html = r.text; pagina = r.url; }
   if (/ExceptionPage|j_security_check|loginError/i.test(pagina)) {
     const txt = ent(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); const i = txt.indexOf('[codex] Error'); const msg = (i >= 0 ? txt.slice(i) : txt).slice(0, 450);
-    throw new HttpErr(401, 'Codex responde con error (' + pagina.split('/').pop() + '): ' + msg + ' · paso: ' + (r.status || '') + ' ' + (r.url || ''));
+    throw new HttpErr(401, 'Codex responde con error (' + pagina.split('/').pop() + '): ' + msg + ' · v6 · ' + jar.log.join(' | '));
   }
   const buscar = h => formulario(h, /<form[^>]*codexpro_agenda_aulas_listado\.php[^>]*>([\s\S]*?)<\/form>/i);
   const planes = h => [...h.matchAll(/(?:href|action)\s*=\s*["']([^"']*welcome\.do\?[^"']*(?:centreId|studyPlanId)[^"']*)["']/gi)].map(m => new URL(ent(m[1]), CODEX + '/codexpro/common/').href);
