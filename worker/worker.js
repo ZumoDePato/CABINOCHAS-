@@ -92,13 +92,26 @@ async function entrar(user, pass) {
   await go(jar, CODEX + '/codexpro/common/welcome.do');
   (jar.c['www.codex.pro'] ??= {}).loginUrlDial = '/codexpro/csmmadrid.do';
   let r = await go(jar, CODEX + '/codexpro/j_security_check', { method: 'POST', form: [['j_username', user], ['j_password', PREFIJO + pass]] });
-  let html = r.text;
-  if (!/logout\.do/.test(html)) { html = (await go(jar, CODEX + '/codexpro/common/context.do')).text; }
+  let html = r.text, pagina = r.url;
+  if (!/logout\.do/.test(html)) { r = await go(jar, CODEX + '/codexpro/common/context.do'); html = r.text; pagina = r.url; }
   if (!/logout\.do/.test(html)) throw new HttpErr(401, 'Usuario o contraseña incorrectos');
-  const plan = /welcome\.do\?centreId=(\d+)&(?:amp;)?studyPlanId=(\d+)/.exec(html);
-  if (plan && !/codexpro_agenda_aulas_listado/.test(html)) html = (await go(jar, `${CODEX}/codexpro/common/welcome.do?centreId=${plan[1]}&studyPlanId=${plan[2]}`)).text;
-  const acceso = formulario(html, /<form[^>]*codexpro_agenda_aulas_listado\.php[^>]*>([\s\S]*?)<\/form>/i);
-  if (!acceso) throw new HttpErr(502, 'No encuentro el acceso al Aulario en Codex');
+  const buscar = h => formulario(h, /<form[^>]*codexpro_agenda_aulas_listado\.php[^>]*>([\s\S]*?)<\/form>/i);
+  const planes = h => [...h.matchAll(/(?:href|action)\s*=\s*["']([^"']*welcome\.do\?[^"']*(?:centreId|studyPlanId)[^"']*)["']/gi)].map(m => new URL(ent(m[1]), CODEX + '/codexpro/common/').href);
+  let acceso = buscar(html);
+  const vistos = [pagina];
+  if (!acceso) {
+    let paginas = [html];
+    if (!planes(html).length) { const c = await go(jar, CODEX + '/codexpro/common/context.do'); paginas.push(c.text); vistos.push(c.url); }
+    for (const h of paginas) for (const u of planes(h)) {
+      const w = await go(jar, u); vistos.push(w.url); acceso = buscar(w.text); if (acceso) break;
+      html = w.text;
+    }
+  }
+  if (!acceso) {
+    const acciones = [...html.matchAll(/<form[^>]*action\s*=\s*["']([^"']*)["']/gi)].map(m => m[1]).slice(0, 5).join(' | ');
+    const enlaces = [...html.matchAll(/href\s*=\s*["']([^"']*(?:welcome|aula|context)[^"']*)["']/gi)].map(m => m[1]).slice(0, 5).join(' | ');
+    throw new HttpErr(502, 'No encuentro el acceso al Aulario. Páginas: ' + vistos.join(' > ') + ' · formularios: ' + (acciones || 'ninguno') + ' · enlaces: ' + (enlaces || 'ninguno'));
+  }
   const a = await go(jar, AULA, { method: 'POST', form: acceso });
   if (!/formu_reservar/.test(a.text)) throw new HttpErr(502, 'El Aulario no ha respondido como esperaba');
   const uid = b64((acceso.find(f => f[0] === 'user_id') || [])[1] || '');
