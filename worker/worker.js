@@ -119,7 +119,10 @@ async function entrar(user, pass) {
     throw new HttpErr(502, 'No encuentro el acceso al Aulario. Páginas: ' + vistos.join(' > ') + ' · formularios: ' + (acciones || 'ninguno') + ' · enlaces: ' + (enlaces || 'ninguno'));
   }
   const a = await go(jar, AULA, { method: 'POST', form: acceso });
-  if (!/formu_reservar/.test(a.text)) throw new HttpErr(502, 'El Aulario no ha respondido como esperaba');
+  if (!/formu_reservar/.test(a.text)) {
+    const t = ent(a.text.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 300);
+    throw new HttpErr(502, 'El Aulario no ha respondido como esperaba · v8 · ' + a.status + ' ' + a.url + ' · campos: ' + acceso.map(f => f[0] + '=' + String(f[1]).length).join(',') + ' · ' + t);
+  }
   const uid = b64((acceso.find(f => f[0] === 'user_id') || [])[1] || '');
   return { jar, html: a.text, uid };
 }
