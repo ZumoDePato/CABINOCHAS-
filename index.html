@@ -365,7 +365,10 @@ function renderAutos(){
 async function syncAutos(){save('cab_autos',autos);renderAutos();if(DEMO)return;
  try{await call('/auto',{reglas:autos.map(a=>({id:a.id,wd:a.wd,on:a.on,ini:slotTime(a.s),fin:slotTime(a.s+a.len),pref:a.pref,desc:load('cab_desc','Estudio')}))})}catch(e){toast(e.message)}}
 function openAuto(){
- let a={wd:1,s:2,len:4,pref:[]};const cabs=(data[st.day]||data[homeDay()]||{aulas:[]}).aulas.filter(x=>x.z!=='Aulas');
+ let a={wd:1,s:2,len:4,pref:[]};
+ const todas=()=>{const m=new Map();for(const x of DEMO_CAB)m.set(x.c,{...x,z:zoneOf(x.n)});for(const d of Object.values(data))for(const x of d.aulas)m.set(x.c,x);
+  const ord=z=>ZONES.indexOf(z);return[...m.values()].sort((p,q)=>ord(p.z)-ord(q.z)||p.n.localeCompare(q.n,'es',{numeric:true}))};
+ let cabs=todas();
  const draw=()=>{$('#shBody').innerHTML=`<div class="big" id="shT">Nuevo horario</div>
   <label>Día de la semana</label><div class="seg">${[1,2,3,4,5,6,0].map(w=>`<button class="chip" data-wd="${w}" aria-pressed="${w===a.wd}">${DN[w]}</button>`).join('')}</div>
   <div class="row"><div class="grow"><label for="aS">Desde</label><select id="aS">${[...Array(SLOTS)].map((_,i)=>`<option value="${i}" ${i===a.s?'selected':''}>${slotTime(i)}</option>`).join('')}</select></div>
@@ -379,7 +382,8 @@ function openAuto(){
   $('#cancel').onclick=()=>$('#sheet').classList.remove('on');
   $('#ok').onclick=()=>{if(a.s+a.len>SLOTS){$('#err').textContent='Debe terminar antes de las 21:00.';return}if(!a.pref.length){$('#err').textContent='Elige al menos una cabina.';return}
    autos.push({...a,id:Date.now(),on:true});$('#sheet').classList.remove('on');syncAutos();toast('Horario guardado')}};
- draw();$('#sheet').classList.add('on')}
+ draw();$('#sheet').classList.add('on');
+ if(!DEMO)(async()=>{for(const d of DAYS){const k=iso(d);if(data[k])continue;try{await getDay(k)}catch(e){break}if(!$('#sheet').classList.contains('on'))return;const n=todas();if(n.length!==cabs.length){cabs=n;draw()}}})()}
 
 // --- navegación ---
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3000)}
