@@ -90,7 +90,7 @@ async function descifrar(env, tok) {
 // ---------- Codex ----------
 async function entrar(user, pass) {
   const jar = new Jar();
-  await go(jar, CODEX + '/codexpro/common/welcome.do');
+  await go(jar, CODEX + '/codexpro/csmmadrid.do');
   (jar.c['www.codex.pro'] ??= {}).loginUrlDial = '/codexpro/csmmadrid.do';
   let r = await go(jar, CODEX + '/codexpro/j_security_check', { method: 'POST', form: [['j_username', user], ['j_password', PREFIJO + pass]] });
   let html = r.text, pagina = r.url;
@@ -99,7 +99,7 @@ async function entrar(user, pass) {
   if (/ExceptionPage/i.test(pagina)) { r = await go(jar, CODEX + '/codexpro/common/context.do'); html = r.text; pagina = r.url; }
   if (/ExceptionPage|j_security_check|loginError/i.test(pagina)) {
     const txt = ent(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); const i = txt.indexOf('[codex] Error'); const msg = (i >= 0 ? txt.slice(i) : txt).slice(0, 450);
-    throw new HttpErr(401, 'Codex responde con error (' + pagina.split('/').pop() + '): ' + msg + ' · v6 · ' + jar.log.join(' | '));
+    throw new HttpErr(401, 'Codex responde con error (' + pagina.split('/').pop() + '): ' + msg + ' · v7 · ' + jar.log.join(' | '));
   }
   const buscar = h => formulario(h, /<form[^>]*codexpro_agenda_aulas_listado\.php[^>]*>([\s\S]*?)<\/form>/i);
   const planes = h => [...h.matchAll(/(?:href|action)\s*=\s*["']([^"']*welcome\.do\?[^"']*(?:centreId|studyPlanId)[^"']*)["']/gi)].map(m => new URL(ent(m[1]), CODEX + '/codexpro/common/').href);
