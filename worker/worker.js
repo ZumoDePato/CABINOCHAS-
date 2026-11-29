@@ -234,6 +234,13 @@ async function api(path, body, env) {
     }
     if (path === '/reservar') return reservar(env, s, body);
     if (path === '/ia') return asistente(env, s, body);
+    if (path === '/inspeccion') {
+      const h = await listado(s.jar, body.dia || hoyMadrid(0));
+      const trozos = [...h.matchAll(/anul|cancel|elimin|borra/gi)].slice(0, 40).map(m => h.slice(Math.max(0, m.index - 160), m.index + 240).replace(/\s+/g, ' '));
+      const forms = [...h.matchAll(/<form\b[^>]*>/gi)].map(m => m[0].slice(0, 200));
+      const funcs = [...h.matchAll(/function\s+(\w+)\s*\(([^)]*)\)/g)].map(m => m[1] + '(' + m[2] + ')');
+      return { forms, funcs, trozos, largo: h.length };
+    }
     if (path === '/auto') {
       if (!env.KV) throw new HttpErr(501, 'La reserva automática necesita el almacén KV');
       await env.KV.put('auto:' + s.t.u, JSON.stringify({ token: body.token, reglas: body.reglas || [] }));

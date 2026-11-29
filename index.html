@@ -367,7 +367,7 @@ async function syncAutos(){save('cab_autos',autos);renderAutos();if(DEMO)return;
 function openAuto(){
  let a={wd:1,s:2,len:4,pref:[]};const cabs=(data[st.day]||data[homeDay()]||{aulas:[]}).aulas.filter(x=>x.z!=='Aulas');
  const draw=()=>{$('#shBody').innerHTML=`<div class="big" id="shT">Nuevo horario</div>
-  <label>Día de la semana</label><div class="seg">${[1,2,3,4,5,6].map(w=>`<button class="chip" data-wd="${w}" aria-pressed="${w===a.wd}">${DN[w]}</button>`).join('')}</div>
+  <label>Día de la semana</label><div class="seg">${[1,2,3,4,5,6,0].map(w=>`<button class="chip" data-wd="${w}" aria-pressed="${w===a.wd}">${DN[w]}</button>`).join('')}</div>
   <div class="row"><div class="grow"><label for="aS">Desde</label><select id="aS">${[...Array(SLOTS)].map((_,i)=>`<option value="${i}" ${i===a.s?'selected':''}>${slotTime(i)}</option>`).join('')}</select></div>
   <div class="grow"><label for="aL">Duración</label><select id="aL">${[1,2,3,4].map(l=>`<option value="${l}" ${l===a.len?'selected':''}>${l*30} min</option>`).join('')}</select></div></div>
   <label>Cabinas preferidas, en orden</label><div class="pref">${cabs.map(x=>{const p=a.pref.indexOf(x.c);return`<button class="chip" data-pc="${esc(x.c)}" aria-pressed="${p>=0}">${p>=0?`<b>${p+1}</b>`:''}${esc(x.n)}</button>`}).join('')}</div>
