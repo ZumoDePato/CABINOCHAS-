@@ -95,6 +95,7 @@ async function entrar(user, pass) {
   let html = r.text, pagina = r.url;
   if (!/logout\.do/.test(html)) { r = await go(jar, CODEX + '/codexpro/common/context.do'); html = r.text; pagina = r.url; }
   if (!/logout\.do/.test(html)) throw new HttpErr(401, 'Usuario o contraseña incorrectos');
+  if (/ExceptionPage/i.test(pagina)) { r = await go(jar, CODEX + '/codexpro/common/context.do'); html = r.text; pagina = r.url; }
   if (/ExceptionPage|j_security_check|loginError/i.test(pagina)) {
     const txt = ent(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); const i = txt.indexOf('[codex] Error'); const msg = (i >= 0 ? txt.slice(i) : txt).slice(0, 450);
     throw new HttpErr(401, 'Codex responde con error (' + pagina.split('/').pop() + '): ' + msg + ' · paso: ' + (r.status || '') + ' ' + (r.url || ''));
