@@ -95,6 +95,10 @@ async function entrar(user, pass) {
   let html = r.text, pagina = r.url;
   if (!/logout\.do/.test(html)) { r = await go(jar, CODEX + '/codexpro/common/context.do'); html = r.text; pagina = r.url; }
   if (!/logout\.do/.test(html)) throw new HttpErr(401, 'Usuario o contraseña incorrectos');
+  if (/ExceptionPage|j_security_check|loginError/i.test(pagina)) {
+    const txt = ent(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 350);
+    throw new HttpErr(401, 'Codex responde con error (' + pagina.split('/').pop() + '): ' + txt);
+  }
   const buscar = h => formulario(h, /<form[^>]*codexpro_agenda_aulas_listado\.php[^>]*>([\s\S]*?)<\/form>/i);
   const planes = h => [...h.matchAll(/(?:href|action)\s*=\s*["']([^"']*welcome\.do\?[^"']*(?:centreId|studyPlanId)[^"']*)["']/gi)].map(m => new URL(ent(m[1]), CODEX + '/codexpro/common/').href);
   let acceso = buscar(html);
