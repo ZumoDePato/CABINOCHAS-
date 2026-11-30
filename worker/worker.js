@@ -163,7 +163,7 @@ async function listadoS(s, iso) {
   catch (e) { if (e.status !== 440) throw e; await renovar(s); return listado(s.jar, iso); }
 }
 
-function analizar(html) {
+function analizar(html, { textos: conTextos = true } = {}) {
   const aulas = [];
   const sel = /name=["']?filtro_Codigo_Aula\[\]["']?[^>]*>([\s\S]*?)<\/select>/i.exec(html);
   if (sel) for (const o of sel[1].matchAll(/<option\b([^>]*)>([^<]*)/gi)) { const v = attr('<x ' + o[1] + '>', 'value'); if (v) aulas.push({ c: v, n: ent(o[2]).trim() }); }
@@ -175,7 +175,7 @@ function analizar(html) {
   for (const [c, iv] of Object.entries(ocup)) ocupado[c] = Object.entries(iv).map(([a, b]) => [aMin(a), aMin(b)]).filter(([a, b]) => b > a);
   const alumno = /reservar_Alumno\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || '';
   const nombre = /reservar_Alumno_Nombre\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || /name=["']?reservar_Alumno_Nombre["']?[^>]*value=["']([^"']+)["']/i.exec(html)?.[1] || '';
-  const textos = [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)].map(m => b64(m[1]));
+  const textos = conTextos ? [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)].map(m => b64(m[1])).filter(t => t.includes('borrar_reserva_manual')) : [];
   return { aulas: aulas.filter(a => /^(-?1C|CS|2C)\d/i.test(a.n) || (reservables.size ? reservables.has(a.c) : true)), ocupado, alumno, nombre: ent(nombre), textos };
 }
 
@@ -247,9 +247,9 @@ async function api(path, body, env) {
     const { user, pass } = body;
     if (!user || !pass) throw new HttpErr(400, 'Falta usuario o contraseña');
     const s = await entrar(String(user).trim(), String(pass));
-    const info = analizar(s.html);
     const token = await cifrar(env, { u: String(user).trim(), p: String(pass), c: s.jar.c, uid: s.uid });
-    return { token, nombre: info.nombre || user };
+    const nom = /reservar_Alumno_Nombre\.value\s*=\s*["']([^"']*)["']/.exec(s.html)?.[1];
+    return { token, nombre: nom ? ent(nom) : user };
   }
   const s = await sesion(env, body.token || '');
   const res = await (async () => {
@@ -258,10 +258,8 @@ async function api(path, body, env) {
       return { aulas: info.aulas, ocupado: info.ocupado, mias: misReservas(info, body.dia) };
     }
     if (path === '/mias') {
-      const dias = [...Array(REGLAS.antelacion + 1)].map((_, i) => hoyMadrid(i));
-      const una = async d => misReservas(analizar(await listadoS(s, d)), d);
-      const r = [...await Promise.allSettled(dias.slice(0, 4).map(una)), ...await Promise.allSettled(dias.slice(4).map(una))];
-      return { mias: r.flatMap(x => x.status === 'fulfilled' ? x.value : []), incompleto: r.some(x => x.status === 'rejected') };
+      const d = body.dia || hoyMadrid(0);
+      return { mias: misReservas(analizar(await listadoS(s, d)), d) };
     }
     if (path === '/reservar') return reservar(env, s, body);
     if (path === '/ia') return asistente(env, s, body);
@@ -371,7 +369,7 @@ async function asistente(env, s, body) {
   let dur = meter.duracion_min ? Math.max(30, Math.min(REGLAS.maxMin, Math.round(meter.duracion_min / 30) * 30)) : null;
   const zona = ['Sótano', '1ª planta', '2ª planta', 'Aulas'].includes(meter.zona) ? meter.zona : null;
 
-  const info = analizar(await listadoS(s, dia));
+  const info = analizar(await listadoS(s, dia), { textos: false });
   const cabs = info.aulas.filter(a => !zona || zonaDe(a.n) === zona);
   const buscar = (d0, h0) => {
     const res = [];

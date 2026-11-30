@@ -423,7 +423,8 @@ function openAuto(){
 // --- navegación ---
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3000)}
 function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));save('cab_tab',v);scrollTo(0,0);
- if(v==='reservas'&&!DEMO&&Date.now()-(window._miasT||0)>90000)call('/mias').then(j=>{window._miasT=Date.now();const dc=j.mias.map(fromCodex);mine=mine.filter(m=>!dc.some(x=>x.day===m.day&&x.c===m.c&&x.s===m.s)).concat(dc);save('cab_mine',mine);renderMine();renderHome()}).catch(e=>toast(e.message))}
+ if(v==='reservas'&&!DEMO&&Date.now()-(window._miasT||0)>90000){window._miasT=Date.now();
+  (async()=>{const ds=DAYS.map(iso);for(let i=0;i<ds.length;i+=3){await Promise.allSettled(ds.slice(i,i+3).map(d=>getDay(d,true)));renderMine();renderHome()}})()}}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.d)showDay(t.dataset.d);
