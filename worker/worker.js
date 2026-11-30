@@ -25,14 +25,18 @@ class Jar {
   header(url) { return Object.entries(this.c[new URL(url).hostname] || {}).map(([k, v]) => k + '=' + v).join('; '); }
 }
 
-async function go(jar, url, { method = 'GET', form, extra } = {}) {
+async function go(jar, url, { method = 'GET', form, extra, reintentos = 0 } = {}) {
   for (let i = 0; i < 10; i++) {
     const headers = { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' };
     const ck = jar.header(url); if (ck) headers.Cookie = ck;
     if (extra && i === 0) Object.assign(headers, extra);
     let body;
     if (form) { body = new URLSearchParams(form).toString(); headers['Content-Type'] = 'application/x-www-form-urlencoded'; }
-    let res; try { res = await fetch(url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(12000) }); } catch (e) { throw new HttpErr(504, 'No hay respuesta de ' + new URL(url).hostname + ' (' + (e.name || 'error') + ': ' + (e.message || '') + ')'); }
+    let res;
+    for (let n = 0; ; n++) {
+      try { res = await fetch(url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(i === 0 && n === 0 && reintentos ? 15000 : 20000) }); break; }
+      catch (e) { if (n >= reintentos) throw new HttpErr(504, 'Codex tarda demasiado en responder (' + new URL(url).hostname + '). Inténtalo de nuevo en un momento.'); }
+    }
     jar.set(url, res);
     jar.log.push(method[0] + ' ' + new URL(url).pathname.split('/').pop() + ' ' + res.status + ' c:' + (jar.header(url).match(/(^|; )[^=]+/g) || []).map(x => x.replace(/^; /, '')).join(',') + ' sc:' + (res.headers.getSetCookie ? res.headers.getSetCookie() : []).map(h => h.split('=')[0] + (/path=([^;]+)/i.exec(h)?.[1] || '')).join(','));
     const loc = res.headers.get('Location');
@@ -132,22 +136,31 @@ async function entrar(user, pass) {
 // Abre una sesión: reutiliza las cookies del token y, si han caducado, vuelve a entrar.
 async function sesion(env, token) {
   const t = await descifrar(env, token);
-  let jar = new Jar(t.c || {}), nuevo = null;
-  const ok = async () => /formu_reservar/.test((await go(jar, AULA)).text);
-  if (!t.c || !(await ok())) {
-    const s = await entrar(t.u, t.p);
-    jar = s.jar; t.c = jar.c; t.uid = s.uid;
-    nuevo = await cifrar(env, t);
-  }
-  return { jar, t, nuevo };
+  const s = { env, t, jar: new Jar(t.c || {}), nuevo: null, renovando: null };
+  if (!t.c) await renovar(s);
+  return s;
+}
+// Vuelve a iniciar sesión en Codex (una sola vez aunque varias peticiones lo pidan a la vez)
+function renovar(s) {
+  s.renovando ??= (async () => {
+    const e = await entrar(s.t.u, s.t.p);
+    s.jar = e.jar; s.t.c = e.jar.c; s.t.uid = e.uid;
+    s.nuevo = await cifrar(s.env, s.t);
+  })().finally(() => { s.renovando = null; });
+  return s.renovando;
 }
 
 const fechaCodex = iso => { const [y, m, d] = iso.split('-'); return `${d}-${m}-${y}`; };
 async function listado(jar, iso) {
   const form = [['fecha', fechaCodex(iso)], ['filtro_Codigo_Aula[]', ''], ['filtro_hora_inicio', '9'], ['filtro_hora_fin', '21'], ['filtro_intervalo', '30'], ['filtro_Codigo_AulaServicios[]', ''], ['filtro_BloqueadoReserva[]', ''], ['filtro_vista', ''], ['td_height', '28']];
-  const r = await go(jar, AULA, { method: 'POST', form });
+  const r = await go(jar, AULA, { method: 'POST', form, reintentos: 1 });
   if (!/formu_reservar/.test(r.text)) throw new HttpErr(440, 'Sesión caducada');
   return r.text;
+}
+
+async function listadoS(s, iso) {
+  try { return await listado(s.jar, iso); }
+  catch (e) { if (e.status !== 440) throw e; await renovar(s); return listado(s.jar, iso); }
 }
 
 function analizar(html) {
@@ -191,7 +204,7 @@ function hoyMadrid(sum = 0) {
 async function anular(env, s, { dia, id }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dia)) || !id) throw new HttpErr(400, 'Faltan datos');
   if (dia < hoyMadrid(0)) throw new HttpErr(400, 'No se pueden anular reservas de días pasados');
-  const antes = misReservas(analizar(await listado(s.jar, dia)), dia);
+  const antes = misReservas(analizar(await listadoS(s, dia)), dia);
   const res = antes.find(r => r.id === id);
   if (!res) throw new HttpErr(404, 'No encuentro esa reserva entre las tuyas (puede que ya esté anulada)');
   const form = [['fecha', fechaCodex(dia)], ['filtro_Codigo_Aula[]', ''], ['filtro_hora_inicio', '9'], ['filtro_hora_fin', '21'], ['filtro_intervalo', '30'], ['filtro_Codigo_AulaServicios[]', ''], ['filtro_BloqueadoReserva[]', ''], ['filtro_vista', ''], ['td_height', '28'],
@@ -208,7 +221,7 @@ async function reservar(env, s, { dia, c, ini, fin, desc }) {
   if (b - a > REGLAS.maxMin || b <= a) throw new HttpErr(400, 'Máximo 2 horas por reserva');
   if (a < REGLAS.inicio || b > REGLAS.fin) throw new HttpErr(400, 'El horario de reserva es de 9:00 a 21:00');
   if (dia < hoyMadrid() || dia > hoyMadrid(REGLAS.antelacion)) throw new HttpErr(400, 'Solo se puede reservar hasta 7 días antes');
-  const html = await listado(s.jar, dia);
+  const html = await listadoS(s, dia);
   const info = analizar(html);
   const aula = info.aulas.find(x => x.c === c);
   if (!aula) throw new HttpErr(403, 'No puedes reservar esa aula');
@@ -241,13 +254,14 @@ async function api(path, body, env) {
   const s = await sesion(env, body.token || '');
   const res = await (async () => {
     if (path === '/dia') {
-      const info = analizar(await listado(s.jar, body.dia));
+      const info = analizar(await listadoS(s, body.dia));
       return { aulas: info.aulas, ocupado: info.ocupado, mias: misReservas(info, body.dia) };
     }
     if (path === '/mias') {
-      const out = [];
-      for (let i = 0; i <= REGLAS.antelacion; i++) { const d = hoyMadrid(i); out.push(...misReservas(analizar(await listado(s.jar, d)), d)); }
-      return { mias: out };
+      const dias = [...Array(REGLAS.antelacion + 1)].map((_, i) => hoyMadrid(i));
+      const una = async d => misReservas(analizar(await listadoS(s, d)), d);
+      const r = [...await Promise.allSettled(dias.slice(0, 4).map(una)), ...await Promise.allSettled(dias.slice(4).map(una))];
+      return { mias: r.flatMap(x => x.status === 'fulfilled' ? x.value : []), incompleto: r.some(x => x.status === 'rejected') };
     }
     if (path === '/reservar') return reservar(env, s, body);
     if (path === '/ia') return asistente(env, s, body);
@@ -357,7 +371,7 @@ async function asistente(env, s, body) {
   let dur = meter.duracion_min ? Math.max(30, Math.min(REGLAS.maxMin, Math.round(meter.duracion_min / 30) * 30)) : null;
   const zona = ['Sótano', '1ª planta', '2ª planta', 'Aulas'].includes(meter.zona) ? meter.zona : null;
 
-  const info = analizar(await listado(s.jar, dia));
+  const info = analizar(await listadoS(s, dia));
   const cabs = info.aulas.filter(a => !zona || zonaDe(a.n) === zona);
   const buscar = (d0, h0) => {
     const res = [];

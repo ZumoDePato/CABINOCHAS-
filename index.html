@@ -86,7 +86,10 @@ tbody tr+tr td,tbody tr+tr th{border-top:1px solid rgba(255,255,255,.035)}
 .dot:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin:12px 4px 0}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.load{opacity:.45;pointer-events:none;transition:opacity .2s}
+.load{opacity:.6;transition:opacity .2s}
+.sync{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:35;display:none;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:13px;color:var(--mute);box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw}
+.sync.on{display:flex}.sync button{background:none;border:0;color:var(--brass);font-weight:600;font-size:13px;padding:2px 4px;min-height:0;cursor:pointer}.sync.err{color:var(--red)}
+@keyframes sp{to{transform:rotate(360deg)}}.sync i{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--brass);border-radius:50%;animation:sp .8s linear infinite}.sync.err i{display:none}
 /* barra inferior */
 nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(42,29,20,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;max-width:600px;margin:0 auto}
 nav button{background:none;border:0;color:var(--mute);font-size:12px;padding:10px 0 9px;display:grid;justify-items:center;gap:3px;cursor:pointer;min-height:60px}
@@ -223,6 +226,7 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
   <button class="btn" style="width:100%;margin-top:6px">Entrar</button>
   <p class="muted" style="text-align:center;font-size:13px">Tu contraseña se guarda cifrada solo en este móvil y se usa únicamente para entrar en Codex.</p>
 </form></div>
+<div class="sync" id="sync" role="status" aria-live="polite"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -256,9 +260,20 @@ const homeDay=()=>nowMin()>=RULES.end*60-30?iso(DAYS[1]):iso(DAYS[0]);
 let st={day:iso(DAYS[0]),zone:'Cabinas',sel:null,hour:null};
 const data={};
 
+let pend=0,syncErr='';
+function paintSync(){const e=$('#sync');if(!e)return;
+ if(pend>0){e.className='sync on';e.innerHTML='<i></i>Sincronizando con Codex…'}
+ else if(syncErr){e.className='sync on err';e.innerHTML=esc(syncErr)+' <button data-retry="1">Reintentar</button>'}
+ else e.className='sync'}
 async function call(path,body={}){
- const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,token})});
- const j=await r.json().catch(()=>({error:'Respuesta no válida del servidor'}));
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),path==='/reservar'||path==='/anular'?60000:45000);
+ pend++;paintSync();
+ let r,j;
+ try{
+  r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,token}),signal:ctl.signal});
+  j=await r.json().catch(()=>({error:'Respuesta no válida del servidor'}));syncErr=''
+ }catch(e){syncErr=e.name==='AbortError'?'Codex tarda demasiado.':'Sin conexión con el servidor.';throw new Error(e.name==='AbortError'?'Codex tarda demasiado en responder. Prueba otra vez.':'No hay conexión con el servidor. ¿Está activo WARP o tienes datos?')}
+ finally{clearTimeout(tm);pend--;paintSync()}
  if(j.token&&path!=='/login'){token=j.token;try{(localStorage.getItem('cab_token')?localStorage:sessionStorage).setItem('cab_token',token)}catch(e){}}
  if(r.status===401&&path!=='/login'){showLogin();throw new Error(j.error||'Vuelve a entrar')}
  if(!r.ok)throw new Error(j.error||'Error '+r.status);
@@ -267,10 +282,15 @@ async function call(path,body={}){
 // --- datos ---
 function rnd(seed){let h=2166136261;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),16777619);return()=>((h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909))>>>0)/4294967296}
 function demoDay(day){const occ={};for(const x of DEMO_CAB){const r=rnd(day+x.c),a=Array(SLOTS).fill(false);let i=Math.floor(r()*3);while(i<SLOTS){if(r()<.5){const len=2+Math.floor(r()*3);for(let j=i;j<Math.min(SLOTS,i+len);j++)a[j]=true;i+=len}i+=1+Math.floor(r()*3)}occ[x.c]=a}return{aulas:DEMO_CAB.map(x=>({...x,z:zoneOf(x.n)})),occ}}
+const dropCache=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('cab_d_')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 const fromCodex=m=>({id:m.dia+m.c+m.ini,rid:m.id,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:m.det?(()=>{try{return decodeURIComponent(escape(atob(m.det)))}catch(e){return''}})():'',codex:true});
 async function getDay(day,force){
  if(data[day]&&!force)return data[day];
  if(DEMO)return data[day]=demoDay(day);
+ if(!force){const c=load('cab_d_'+day,null);
+  if(c&&Date.now()-c.t<45*60000&&c.v&&c.v.aulas){data[day]=c.v;
+   getDay(day,true).then(()=>{renderGrid();renderHome();renderMine()}).catch(()=>{});
+   return data[day]}}
  const j=await call('/dia',{dia:day});
  const occ={};
  for(const a of j.aulas){const arr=Array(SLOTS).fill(false);for(const[x,y]of(j.ocupado[a.c]||[]))for(let i=0;i<SLOTS;i++){const s=RULES.start*60+i*30;if(x<s+30&&y>s)arr[i]=true}occ[a.c]=arr}
@@ -278,7 +298,7 @@ async function getDay(day,force){
  // Si no reconozco una reserva tuya en Codex, la conservo mientras su cabina siga ocupada (si se libera, la dan por anulada)
  const guardadas=mine.filter(m=>m.day===day&&!deCodex.some(x=>x.c===m.c&&x.s===m.s)&&occ[m.c]&&Array.from({length:m.len},(_,k)=>m.s+k).every(i=>occ[m.c][i]));
  mine=mine.filter(m=>m.day!==day).concat(deCodex,guardadas);save('cab_mine',mine);
- return data[day]={aulas:j.aulas.map(a=>({...a,z:zoneOf(a.n)})),occ}}
+ data[day]={aulas:j.aulas.map(a=>({...a,z:zoneOf(a.n)})),occ};save('cab_d_'+day,{t:Date.now(),v:data[day]});return data[day]}
 
 const mineAt=(day,c,i)=>mine.find(m=>m.day===day&&m.c===c&&i>=m.s&&i<m.s+m.len);
 const isPast=(day,i)=>day===iso(today)&&RULES.start*60+i*30+30<=nowMin();
@@ -329,7 +349,7 @@ async function showDay(day,force){
  const want=[st.day,homeDay()].filter((v,i,a)=>a.indexOf(v)===i&&(force||!data[v]));
  if(!want.length)return renderHome();
  $('.board').classList.add('load');
- try{for(const d of want)await getDay(d,force)}catch(e){toast(e.message)}
+ try{const r=await Promise.allSettled(want.map(d=>getDay(d,force)));const bad=r.find(x=>x.status==='rejected');if(bad)toast(bad.reason.message)}catch(e){toast(e.message)}
  finally{$('.board').classList.remove('load');renderGrid();renderHome();renderMine()}}
 
 // --- reservar ---
@@ -403,7 +423,7 @@ function openAuto(){
 // --- navegación ---
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',3000)}
 function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));save('cab_tab',v);scrollTo(0,0);
- if(v==='reservas'&&!DEMO)call('/mias').then(j=>{const dc=j.mias.map(fromCodex);mine=mine.filter(m=>!dc.some(x=>x.day===m.day&&x.c===m.c&&x.s===m.s)).concat(dc);save('cab_mine',mine);renderMine();renderHome()}).catch(e=>toast(e.message))}
+ if(v==='reservas'&&!DEMO&&Date.now()-(window._miasT||0)>90000)call('/mias').then(j=>{window._miasT=Date.now();const dc=j.mias.map(fromCodex);mine=mine.filter(m=>!dc.some(x=>x.day===m.day&&x.c===m.c&&x.s===m.s)).concat(dc);save('cab_mine',mine);renderMine();renderHome()}).catch(e=>toast(e.message))}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.d)showDay(t.dataset.d);
@@ -416,6 +436,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.dataset.del){mine=mine.filter(m=>String(m.id)!==t.dataset.del);save('cab_mine',mine);renderMine();renderGrid();renderHome();toast('Reserva anulada')}
  else if(t.dataset.tog){const a=autos.find(a=>String(a.id)===t.dataset.tog);a.on=!a.on;syncAutos()}
  else if(t.dataset.delauto){autos=autos.filter(a=>String(a.id)!==t.dataset.delauto);syncAutos()}
+ else if(t.dataset.retry){syncErr='';paintSync();showDay(null,true)}
  else if(t.id==='newAuto')openAuto()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
@@ -465,8 +486,6 @@ function anularReserva(id){
 document.addEventListener('click',e=>{const t=e.target.closest('button[data-anular]');if(t)anularReserva(t.dataset.anular)});
 // sin zoom por gestos ni doble toque
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
-let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<350&&!e.target.closest('input,textarea,select'))e.preventDefault();lastTouch=n},{passive:false});
-document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 // alto real de la pantalla (barras del navegador incluidas)
 const fitH=()=>document.documentElement.style.setProperty('--vh',(window.visualViewport?window.visualViewport.height:innerHeight)*0.01+'px');
 fitH();addEventListener('resize',fitH);if(window.visualViewport)visualViewport.addEventListener('resize',fitH);
@@ -483,10 +502,10 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const u=$
   if(!DEMO){const j=await call('/login',{user:u,pass:p});nombre=j.nombre;token=j.token}else token='demo';
   try{(rem?localStorage:sessionStorage).setItem('cab_token',token)}catch(e){}
   save('cab_name',nombre);$('#whoami').textContent=nombre;$('#lp').value='';$('#login').classList.remove('on');
-  for(const k in data)delete data[k];renderHome();showDay(null,true);
+  dropCache();for(const k in data)delete data[k];renderHome();showDay(null,true);
  }catch(err){$('#lerr').textContent=err.message}
  finally{b.disabled=false;b.textContent='Entrar'}});
-$('#logout').onclick=()=>{token='';try{localStorage.removeItem('cab_token');sessionStorage.removeItem('cab_token')}catch(e){}showLogin()};
+$('#logout').onclick=()=>{dropCache();token='';try{localStorage.removeItem('cab_token');sessionStorage.removeItem('cab_token')}catch(e){}showLogin()};
 
 if(!DEMO)$('#demoTag').hidden=true;
 $('#whoami').textContent=load('cab_name','');
