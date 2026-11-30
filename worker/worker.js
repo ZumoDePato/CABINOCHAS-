@@ -175,22 +175,39 @@ function analizar(html, { textos: conTextos = true } = {}) {
   for (const [c, iv] of Object.entries(ocup)) ocupado[c] = Object.entries(iv).map(([a, b]) => [aMin(a), aMin(b)]).filter(([a, b]) => b > a);
   const alumno = /reservar_Alumno\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || '';
   const nombre = /reservar_Alumno_Nombre\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || /name=["']?reservar_Alumno_Nombre["']?[^>]*value=["']([^"']+)["']/i.exec(html)?.[1] || '';
-  const textos = conTextos ? [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)].map(m => b64(m[1])).filter(t => t.includes('borrar_reserva_manual')) : [];
+  const textos = conTextos ? [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)].map(m => b64(m[1])).filter(t => t.includes('Alumno:')) : [];
   return { aulas: aulas.filter(a => /^(-?1C|CS|2C)\d/i.test(a.n) || (reservables.size ? reservables.has(a.c) : true)), ocupado, alumno, nombre: ent(nombre), textos };
 }
 
-function misReservas(info, iso) {
-  // Codex solo pone el enlace «Para borrar esta reserva» en las reservas del propio alumno
+const normNombre = x => sinTildes(String(x || '')).toLowerCase().replace(/\s+/g, ' ').trim();
+const alumnoDe = t => { const m = /Alumno:\s*([^<\n]+?)\s*(?:<|Observaciones|$)/.exec(t); return m ? ent(m[1]).trim() : ''; };
+// Codex solo pone «Para borrar esta reserva» en las propias y mientras no han empezado. Las que están en curso
+// se reconocen por el nombre del alumno (aprendido de las anteriores o del formulario de reserva).
+function misReservas(info, iso, nombre) {
   const out = [], vistos = new Set();
+  const datos = t => { const h = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(t), a = /Aula:\s*(\d+)\s*-\s*([^<\n]+)/.exec(t); return h && a ? { dia: iso, c: a[1], n: ent(a[2]).trim(), ini: hhmm(+h[1] * 60 + +h[2]), fin: hhmm(+h[3] * 60 + +h[4]) } : null; };
+  const propios = new Set(nombre ? [normNombre(nombre)] : []);
   for (const t of info.textos) {
-    const b = /borrar_reserva_manual\('([^']+)'\s*,\s*'([^']*)'\)/.exec(t);
-    if (!b || vistos.has(b[1])) continue;
-    const h = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(t), a = /Aula:\s*(\d+)\s*-\s*([^<\n]+)/.exec(t);
-    if (!h || !a) continue;
-    vistos.add(b[1]);
-    out.push({ dia: iso, c: a[1], n: ent(a[2]).trim(), ini: hhmm(+h[1] * 60 + +h[2]), fin: hhmm(+h[3] * 60 + +h[4]), id: b[1], det: b[2] });
+    const b = /borrar_reserva_manual\('([^']+)'\s*,\s*'([^']*)'\)/.exec(t), d = datos(t);
+    if (!b || !d || vistos.has(d.c + d.ini)) continue;
+    vistos.add(d.c + d.ini); out.push({ ...d, id: b[1], det: b[2] });
+    const al = alumnoDe(t); if (al) { propios.add(normNombre(al)); out.nombre = al; }
+  }
+  for (const t of info.textos) {
+    if (/borrar_reserva_manual/.test(t)) continue;
+    const d = datos(t), al = alumnoDe(t);
+    if (!d || !al || !propios.has(normNombre(al)) || vistos.has(d.c + d.ini)) continue;
+    vistos.add(d.c + d.ini); out.push({ ...d, id: null, det: '', enCurso: true });
   }
   return out;
+}
+// Nombre del alumno según el formulario de reserva de la propia página
+const nombreForm = html => (formulario(html, /<form[^>]*name=["']?formu_reservar["']?[^>]*>([\s\S]*?)<\/form>/i) || []).find(f => f[0] === 'reservar_Alumno_Nombre')?.[1] || '';
+async function misDia(s, html, iso) {
+  const info = analizar(html);
+  const m = misReservas(info, iso, s.t.nombre || nombreForm(html));
+  if (m.nombre && m.nombre !== s.t.nombre) { s.t.nombre = m.nombre; s.nuevo = await cifrar(s.env, s.t); }
+  return m;
 }
 
 const libre = (info, c, a, b) => !(info.ocupado[c] || []).some(([x, y]) => x < b && y > a);
@@ -204,14 +221,14 @@ function hoyMadrid(sum = 0) {
 async function anular(env, s, { dia, id }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dia)) || !id) throw new HttpErr(400, 'Faltan datos');
   if (dia < hoyMadrid(0)) throw new HttpErr(400, 'No se pueden anular reservas de días pasados');
-  const antes = misReservas(analizar(await listadoS(s, dia)), dia);
+  const antes = await misDia(s, await listadoS(s, dia), dia);
   const res = antes.find(r => r.id === id);
   if (!res) throw new HttpErr(404, 'No encuentro esa reserva entre las tuyas (puede que ya esté anulada)');
   const form = [['fecha', fechaCodex(dia)], ['filtro_Codigo_Aula[]', ''], ['filtro_hora_inicio', '9'], ['filtro_hora_fin', '21'], ['filtro_intervalo', '30'], ['filtro_Codigo_AulaServicios[]', ''], ['filtro_BloqueadoReserva[]', ''], ['filtro_vista', ''], ['td_height', '28'],
     ['borrar_reserva_manual', 'SI'], ['borrar_reserva_periodica', ''], ['borrar_ID_Aulas_Reservas', id], ['borrar_reserva_horario_grupo', ''], ['borrar_Grupo', ''], ['borrar_Hora_Inicio', ''], ['borrar_Hora_Fin', ''], ['borrar_Aula', ''], ['miscrollX2', '0'], ['miscrollY2', '0']];
   const r = await go(s.jar, AULA, { method: 'POST', form });
   if (!/formu_reservar/.test(r.text)) throw new HttpErr(502, 'Codex no ha respondido al anular');
-  const despues = misReservas(analizar(r.text), dia);
+  const despues = await misDia(s, r.text, dia);
   if (despues.some(x => x.id === id)) throw new HttpErr(502, 'Codex no ha anulado la reserva');
   return { ok: true, anulada: { dia, c: res.c, n: res.n, ini: res.ini, fin: res.fin } };
 }
@@ -254,12 +271,12 @@ async function api(path, body, env) {
   const s = await sesion(env, body.token || '');
   const res = await (async () => {
     if (path === '/dia') {
-      const info = analizar(await listadoS(s, body.dia));
-      return { aulas: info.aulas, ocupado: info.ocupado, mias: misReservas(info, body.dia) };
+      const html = await listadoS(s, body.dia), info = analizar(html);
+      return { aulas: info.aulas, ocupado: info.ocupado, mias: await misDia(s, html, body.dia) };
     }
     if (path === '/mias') {
       const d = body.dia || hoyMadrid(0);
-      return { mias: misReservas(analizar(await listadoS(s, d)), d) };
+      return { mias: await misDia(s, await listadoS(s, d), d) };
     }
     if (path === '/reservar') return reservar(env, s, body);
     if (path === '/ia') return asistente(env, s, body);

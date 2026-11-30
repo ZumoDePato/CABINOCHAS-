@@ -283,7 +283,7 @@ async function call(path,body={}){
 function rnd(seed){let h=2166136261;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),16777619);return()=>((h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909))>>>0)/4294967296}
 function demoDay(day){const occ={};for(const x of DEMO_CAB){const r=rnd(day+x.c),a=Array(SLOTS).fill(false);let i=Math.floor(r()*3);while(i<SLOTS){if(r()<.5){const len=2+Math.floor(r()*3);for(let j=i;j<Math.min(SLOTS,i+len);j++)a[j]=true;i+=len}i+=1+Math.floor(r()*3)}occ[x.c]=a}return{aulas:DEMO_CAB.map(x=>({...x,z:zoneOf(x.n)})),occ}}
 const dropCache=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('cab_d_')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
-const fromCodex=m=>({id:m.dia+m.c+m.ini,rid:m.id,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:m.det?(()=>{try{return decodeURIComponent(escape(atob(m.det)))}catch(e){return''}})():'',codex:true});
+const fromCodex=m=>({id:m.dia+m.c+m.ini,rid:m.id,enCurso:!!m.enCurso,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:m.det?(()=>{try{return decodeURIComponent(escape(atob(m.det)))}catch(e){return''}})():'',codex:true});
 async function getDay(day,force){
  if(data[day]&&!force)return data[day];
  if(DEMO)return data[day]=demoDay(day);
@@ -390,7 +390,7 @@ function renderMine(){
  if(!up.length){$('#mias').innerHTML='<div class="card empty">Aún no tienes reservas.<br>Elige una cabina en Inicio o en Cabinas.</div>';return}
  let last='',h='';
  for(const m of up){if(m.day!==last){h+=`<div class="eyebrow" style="margin:18px 0 8px">${esc(m.day===iso(today)?'Hoy':fmtDate(m.day))}</div>`;last=m.day}
-  h+=`<div class="card row"><div class="door">${DOOR}</div><div class="grow"><div class="big" style="font-size:24px">${esc(m.n)}</div><div class="muted">${slotTime(m.s)} – ${slotTime(m.s+m.len)}${m.d?' · '+esc(m.d):''}</div></div>${m.auto?'<span class="pill brass">Auto</span>':''}<button class="btn danger" ${DEMO?`data-del="${m.id}"`:`data-anular="${esc(m.id)}"`}>Anular</button></div>`}
+  h+=`<div class="card row"><div class="door">${DOOR}</div><div class="grow"><div class="big" style="font-size:24px">${esc(m.n)}</div><div class="muted">${slotTime(m.s)} – ${slotTime(m.s+m.len)}${m.d?' · '+esc(m.d):''}</div></div>${m.auto?'<span class="pill brass">Auto</span>':''}${m.enCurso?'<span class="pill ok">En curso</span>':`<button class="btn danger" ${DEMO?`data-del="${m.id}"`:`data-anular="${esc(m.id)}"`}>Anular</button>`}</div>`}
  $('#mias').innerHTML=h+`<p class="muted">${up.length} de ${RULES.active} reservas activas.</p>`}
 
 // --- automático ---
