@@ -6,11 +6,9 @@ compatibility_date = "2026-11-01"
 [triggers]
 crons = ["5 * * * *"]
 
-# Crea el almacén con: npx wrangler kv namespace create CABINOCHAS
-# y pega aquí el id que te dé
-# [[kv_namespaces]]
-# binding = "KV"
-# id = "PEGA_AQUI_EL_ID"
+# Almacén de las reservas automáticas (Cloudflare lo crea solo al desplegar)
+[[kv_namespaces]]
+binding = "KV"
 
 # IA gratuita de Cloudflare (Workers AI) para el asistente de la app
 [ai]
