@@ -159,9 +159,21 @@ async function listado(jar, iso) {
   return r.text;
 }
 
-async function listadoS(s, iso) {
-  try { return await listado(s.jar, iso); }
-  catch (e) { if (e.status !== 440) throw e; await renovar(s); return listado(s.jar, iso); }
+// Caché corta en memoria: si la app pide el mismo día varias veces seguidas, no se vuelve a esperar al Aulario
+const CACHE = new Map(), CACHE_MS = 45000;
+const claveCache = (s, iso) => (s.t.u || '') + '|' + iso;
+function olvidar(s, iso) { CACHE.delete(claveCache(s, iso)); }
+async function listadoS(s, iso, { fresco = false } = {}) {
+  const k = claveCache(s, iso), c = CACHE.get(k);
+  if (!fresco && c && Date.now() - c.t < CACHE_MS) return c.p;
+  const p = (async () => {
+    try { return await listado(s.jar, iso); }
+    catch (e) { if (e.status !== 440) throw e; await renovar(s); return listado(s.jar, iso); }
+  })();
+  CACHE.set(k, { t: Date.now(), p });
+  p.catch(() => CACHE.delete(k));
+  if (CACHE.size > 300) for (const [kk, v] of CACHE) if (Date.now() - v.t > CACHE_MS) CACHE.delete(kk);
+  return p;
 }
 
 function analizar(html, { textos: conTextos = true } = {}) {
@@ -233,7 +245,7 @@ function hoyMadrid(sum = 0) {
 async function anular(env, s, { dia, id }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dia)) || !id) throw new HttpErr(400, 'Faltan datos');
   if (dia < hoyMadrid(0)) throw new HttpErr(400, 'No se pueden anular reservas de días pasados');
-  const antes = await misDia(s, await listadoS(s, dia), dia);
+  const antes = await misDia(s, await listadoS(s, dia, { fresco: true }), dia);
   const res = antes.find(r => r.id === id);
   if (!res) throw new HttpErr(404, 'No encuentro esa reserva entre las tuyas (puede que ya esté anulada)');
   const form = [['fecha', fechaCodex(dia)], ['filtro_Codigo_Aula[]', ''], ['filtro_hora_inicio', '9'], ['filtro_hora_fin', '21'], ['filtro_intervalo', '30'], ['filtro_Codigo_AulaServicios[]', ''], ['filtro_BloqueadoReserva[]', ''], ['filtro_vista', ''], ['td_height', '28'],
@@ -241,6 +253,7 @@ async function anular(env, s, { dia, id }) {
   const r = await go(s.jar, AULA, { method: 'POST', form });
   if (!/formu_reservar/.test(r.text)) throw new HttpErr(502, 'Codex no ha respondido al anular');
   const despues = await misDia(s, r.text, dia);
+  olvidar(s, dia);
   if (despues.some(x => x.id === id)) throw new HttpErr(502, 'Codex no ha anulado la reserva');
   return { ok: true, anulada: { dia, c: res.c, n: res.n, ini: res.ini, fin: res.fin } };
 }
@@ -250,7 +263,7 @@ async function reservar(env, s, { dia, c, ini, fin, desc }) {
   if (b - a > REGLAS.maxMin || b <= a) throw new HttpErr(400, 'Máximo 2 horas por reserva');
   if (a < REGLAS.inicio || b > REGLAS.fin) throw new HttpErr(400, 'El horario de reserva es de 9:00 a 21:00');
   if (dia < hoyMadrid() || dia > hoyMadrid(REGLAS.antelacion)) throw new HttpErr(400, 'Solo se puede reservar hasta 7 días antes');
-  const html = await listadoS(s, dia);
+  const html = await listadoS(s, dia, { fresco: true });
   const info = analizar(html);
   const aula = info.aulas.find(x => x.c === c);
   if (!aula || aula.bloq) throw new HttpErr(403, (aula ? aula.n : 'Esa aula') + ' no se puede reservar con tu usuario (en Codex sale con el icono de prohibido)');
@@ -259,6 +272,7 @@ async function reservar(env, s, { dia, c, ini, fin, desc }) {
   const set = { reservar_reserva_manual: 'SI', reservar_mod_reserva_manual: '', reservar_mod_ID_Aulas_Reservas: '', reservar_Aula: aula.n, reservar_Codigo_Aula: c, reservar_fecha: fechaCodex(dia), reservar_Hora_Inicio: hhmm(a), reservar_Hora_Fin: hhmm(b), reservar_ReservaDetalle: sinTildes(desc || 'Estudio').slice(0, 60), reservar_Alumno: info.alumno || s.t.uid || '', reservar_Alumno_Nombre: info.nombre || '', miscrollX: '0', miscrollY: '0' };
   const form = base.filter(([k]) => !(k in set)).concat(Object.entries(set));
   const r = await go(s.jar, AULA, { method: 'POST', form });
+  olvidar(s, dia);
   const despues = analizar(r.text);
   if (libre(despues, c, a, b)) {
     const aviso = /alert\(\s*["']([^"']{5,200})["']\s*\)/.exec(r.text.slice(0, 4000))?.[1];

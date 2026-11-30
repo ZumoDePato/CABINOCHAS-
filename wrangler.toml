@@ -2,6 +2,10 @@ name = "cabinochas"
 main = "worker/worker.js"
 compatibility_date = "2026-11-01"
 
+# Ejecutar el servidor cerca del Aulario (más rápido con muchas idas y vueltas)
+[placement]
+mode = "smart"
+
 # Reserva automática: comprueba cada hora el día que entra en plazo
 [triggers]
 crons = ["5 * * * *"]
