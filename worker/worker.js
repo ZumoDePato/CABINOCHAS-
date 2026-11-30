@@ -6,6 +6,7 @@ const CODEX = 'https://www.codex.pro';
 const AULA = 'https://www.informaticacentros.com/centrosnet/codexpro_agenda_aulas_listado.php';
 const PREFIJO = 'CsmMadrid'; // alterUserCsmMadrid() en codex.pro
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const MAX_AUTO = 3;
 const REGLAS = { maxMin: 120, inicio: 9 * 60, fin: 21 * 60, antelacion: 7 };
 
 class HttpErr extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -176,7 +177,18 @@ function analizar(html, { textos: conTextos = true } = {}) {
   const alumno = /reservar_Alumno\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || '';
   const nombre = /reservar_Alumno_Nombre\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || /name=["']?reservar_Alumno_Nombre["']?[^>]*value=["']([^"']+)["']/i.exec(html)?.[1] || '';
   const textos = conTextos ? [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)].map(m => b64(m[1])).filter(t => t.includes('Alumno:')) : [];
-  return { aulas: aulas.filter(a => /^(-?1C|CS|2C)\d/i.test(a.n) || (reservables.size ? reservables.has(a.c) : true)), ocupado, alumno, nombre: ent(nombre), textos };
+  // Bloqueadas para este alumno: Codex pone el icono de prohibido y no deja pulsar sus casillas.
+  const bloq = new Set();
+  for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+    if (!/prohib|bloque|forbid|no_?reserv|denegad|stop|block/i.test(m[0])) continue;
+    const antes = html.slice(Math.max(0, m.index - 700), m.index);
+    const cod = [...antes.matchAll(/(?:td|div|tr|th|aula|fila)[-_](\d{2,4})\b/gi)].pop()?.[1];
+    if (cod) bloq.add(cod);
+  }
+  const libreAlgo = c => { let t = REGLAS.inicio; for (const [x, y] of [...(ocupado[c] || [])].sort((p, q) => p[0] - q[0])) { if (x - t >= 30) return true; t = Math.max(t, y); } return REGLAS.fin - t >= 30; };
+  const lista = aulas.filter(a => /^(-?1C|CS|2C)\d/i.test(a.n) || (reservables.size ? reservables.has(a.c) : true))
+    .map(a => (bloq.has(a.c) || (reservables.size && !reservables.has(a.c) && libreAlgo(a.c))) ? { ...a, bloq: true } : a);
+  return { aulas: lista, ocupado, alumno, nombre: ent(nombre), textos };
 }
 
 const normNombre = x => sinTildes(String(x || '')).toLowerCase().replace(/\s+/g, ' ').trim();
@@ -241,7 +253,7 @@ async function reservar(env, s, { dia, c, ini, fin, desc }) {
   const html = await listadoS(s, dia);
   const info = analizar(html);
   const aula = info.aulas.find(x => x.c === c);
-  if (!aula) throw new HttpErr(403, 'No puedes reservar esa aula');
+  if (!aula || aula.bloq) throw new HttpErr(403, (aula ? aula.n : 'Esa aula') + ' no se puede reservar con tu usuario (en Codex sale con el icono de prohibido)');
   if (!libre(info, c, a, b)) throw new HttpErr(409, 'Esa franja ya está ocupada');
   const base = formulario(html, /<form[^>]*name=["']?formu_reservar["']?[^>]*>([\s\S]*?)<\/form>/i) || [];
   const set = { reservar_reserva_manual: 'SI', reservar_mod_reserva_manual: '', reservar_mod_ID_Aulas_Reservas: '', reservar_Aula: aula.n, reservar_Codigo_Aula: c, reservar_fecha: fechaCodex(dia), reservar_Hora_Inicio: hhmm(a), reservar_Hora_Fin: hhmm(b), reservar_ReservaDetalle: sinTildes(desc || 'Estudio').slice(0, 60), reservar_Alumno: info.alumno || s.t.uid || '', reservar_Alumno_Nombre: info.nombre || '', miscrollX: '0', miscrollY: '0' };
@@ -282,9 +294,11 @@ async function api(path, body, env) {
     if (path === '/ia') return asistente(env, s, body);
     if (path === '/anular') return anular(env, s, body);
     if (path === '/auto') {
-      if (!env.KV) throw new HttpErr(501, 'La reserva automática necesita el almacén KV');
-      await env.KV.put('auto:' + s.t.u, JSON.stringify({ token: body.token, reglas: body.reglas || [] }));
-      return { ok: true };
+      const reglas = (body.reglas || []).slice(0, MAX_AUTO);
+      if ((body.reglas || []).length > MAX_AUTO) throw new HttpErr(400, 'Máximo ' + MAX_AUTO + ' reservas automáticas por semana');
+      if (!env.KV) return { ok: true, activo: false };
+      await env.KV.put('auto:' + s.t.u, JSON.stringify({ token: s.nuevo || body.token, reglas }));
+      return { ok: true, activo: true };
     }
     throw new HttpErr(404, 'No existe');
   })();
@@ -299,7 +313,7 @@ async function automatico(env) {
   const lista = await env.KV.list({ prefix: 'auto:' });
   for (const k of lista.keys) {
     const reg = JSON.parse(await env.KV.get(k.name) || '{}');
-    for (const r of (reg.reglas || []).filter(r => r.on && r.wd === dow)) {
+    for (const r of (reg.reglas || []).slice(0, MAX_AUTO).filter(r => r.on && r.wd === dow)) {
       const hecho = `hecho:${k.name}:${r.id}:${dia}`;
       if (await env.KV.get(hecho)) continue;
       try {
@@ -387,7 +401,7 @@ async function asistente(env, s, body) {
   const zona = ['Sótano', '1ª planta', '2ª planta', 'Aulas'].includes(meter.zona) ? meter.zona : null;
 
   const info = analizar(await listadoS(s, dia), { textos: false });
-  const cabs = info.aulas.filter(a => !zona || zonaDe(a.n) === zona);
+  const cabs = info.aulas.filter(a => !a.bloq && (!zona || zonaDe(a.n) === zona));
   const buscar = (d0, h0) => {
     const res = [];
     for (const a of cabs) {

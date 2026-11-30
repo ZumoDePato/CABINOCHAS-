@@ -137,6 +137,7 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
 @media (max-width:370px){.hello{font-size:34px}nav button{font-size:11px}.msg{max-width:94%}}
 @media (max-height:520px){.sheet .in{max-height:96dvh}nav button{min-height:48px;padding:6px 0}}
 .sheet .in{max-height:min(88dvh,88vh)}
+.no{color:var(--red);font-weight:700}tr.bloq th.name{opacity:.55}
 /* login */
 .login{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px}
 .login.on{display:flex}.login form{width:100%;max-width:380px}
@@ -165,7 +166,7 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
     <div class="days" id="days"></div>
     <div class="chips" id="zones"></div>
     <div class="board"><table id="grid"></table></div>
-    <div class="legend"><span><i style="background:var(--free)"></i>Libre</span><span><i style="background:var(--brass)"></i>Tuya</span><span>Vacío: ocupada</span></div>
+    <div class="legend"><span><i style="background:var(--free)"></i>Libre</span><span><i style="background:var(--brass)"></i>Tuya</span><span>Vacío: ocupada</span><span><b class="no">⦸</b> No reservable</span></div>
   </section>
 
   <section class="view" id="v-ia">
@@ -190,7 +191,7 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
     <h2 class="hello" style="font-size:34px;margin-bottom:16px">Perfil</h2>
     <div class="card row"><div class="door serif" style="font-size:24px;color:var(--brass)" id="ini2">R</div><div class="grow"><div class="h3" id="whoami"></div><div class="muted">Alumno · RCSMM</div></div><button class="btn danger" id="logout">Salir</button></div>
     <div class="sec"><h2>Reserva automática</h2></div>
-    <p class="muted" style="margin-top:-4px">Cuando un día entra en el plazo (7 días antes), la app reserva la primera cabina libre de tu lista.</p>
+    <p class="muted" style="margin-top:-4px">Cuando un día entra en el plazo (7 días antes), la app reserva la primera cabina libre de tu lista. Puedes tener hasta 3 horarios a la semana.</p>
     <div id="autos"></div>
     <button class="btn" style="width:100%" id="newAuto">Añadir horario</button>
     <div class="sec"><h2>Normas</h2></div>
@@ -282,12 +283,12 @@ async function call(path,body={}){
 // --- datos ---
 function rnd(seed){let h=2166136261;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),16777619);return()=>((h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909))>>>0)/4294967296}
 function demoDay(day){const occ={};for(const x of DEMO_CAB){const r=rnd(day+x.c),a=Array(SLOTS).fill(false);let i=Math.floor(r()*3);while(i<SLOTS){if(r()<.5){const len=2+Math.floor(r()*3);for(let j=i;j<Math.min(SLOTS,i+len);j++)a[j]=true;i+=len}i+=1+Math.floor(r()*3)}occ[x.c]=a}return{aulas:DEMO_CAB.map(x=>({...x,z:zoneOf(x.n)})),occ}}
-const dropCache=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('cab_d_')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+const dropCache=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('cab_d')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 const fromCodex=m=>({id:m.dia+m.c+m.ini,rid:m.id,enCurso:!!m.enCurso,day:m.dia,c:m.c,n:m.n,s:toSlot(m.ini),len:toSlot(m.fin)-toSlot(m.ini),d:m.det?(()=>{try{return decodeURIComponent(escape(atob(m.det)))}catch(e){return''}})():'',codex:true});
 async function getDay(day,force){
  if(data[day]&&!force)return data[day];
  if(DEMO)return data[day]=demoDay(day);
- if(!force){const c=load('cab_d_'+day,null);
+ if(!force){const c=load('cab_d2_'+day,null);
   if(c&&Date.now()-c.t<45*60000&&c.v&&c.v.aulas){data[day]=c.v;
    getDay(day,true).then(()=>{renderGrid();renderHome();renderMine()}).catch(()=>{});
    return data[day]}}
@@ -298,11 +299,12 @@ async function getDay(day,force){
  // Si no reconozco una reserva tuya en Codex, la conservo mientras su cabina siga ocupada (si se libera, la dan por anulada)
  const guardadas=mine.filter(m=>m.day===day&&!deCodex.some(x=>x.c===m.c&&x.s===m.s)&&occ[m.c]&&Array.from({length:m.len},(_,k)=>m.s+k).every(i=>occ[m.c][i]));
  mine=mine.filter(m=>m.day!==day).concat(deCodex,guardadas);save('cab_mine',mine);
- data[day]={aulas:j.aulas.map(a=>({...a,z:zoneOf(a.n)})),occ};save('cab_d_'+day,{t:Date.now(),v:data[day]});return data[day]}
+ data[day]={aulas:j.aulas.map(a=>({...a,z:zoneOf(a.n)})),occ};save('cab_d2_'+day,{t:Date.now(),v:data[day]});return data[day]}
 
 const mineAt=(day,c,i)=>mine.find(m=>m.day===day&&m.c===c&&i>=m.s&&i<m.s+m.len);
 const isPast=(day,i)=>day===iso(today)&&RULES.start*60+i*30+30<=nowMin();
-const free=(day,c,i)=>{const d=data[day];return!!d&&i>=0&&i<SLOTS&&!d.occ[c]?.[i]&&!mineAt(day,c,i)&&!isPast(day,i)};
+const isBloq=(day,c)=>!!data[day]?.aulas.find(a=>a.c===c)?.bloq;
+const free=(day,c,i)=>{const d=data[day];return!!d&&!isBloq(day,c)&&i>=0&&i<SLOTS&&!d.occ[c]?.[i]&&!mineAt(day,c,i)&&!isPast(day,i)};
 const freeRun=(day,c,i)=>{let n=0;while(n<4&&free(day,c,i+n))n++;return n};
 
 // --- inicio ---
@@ -323,7 +325,7 @@ function renderHome(){
  if(st.hour===null||st.hour<first)st.hour=first;
  $('#hours').innerHTML=Array.from({length:SLOTS-first},(_,k)=>first+k).map(i=>`<button class="hour" data-h="${i}" aria-pressed="${i===st.hour}">${slotTime(i)}</button>`).join('');
  if(!d){$('#zonesCards').innerHTML='';$('#freeList').innerHTML='<div class="empty">Cargando cabinas…</div>';return}
- const cabs=d.aulas.filter(x=>x.z!=='Aulas'),libres=cabs.filter(x=>free(day,x.c,st.hour));
+ const cabs=d.aulas.filter(x=>x.z!=='Aulas'&&!x.bloq),libres=cabs.filter(x=>free(day,x.c,st.hour));
  $('#zonesCards').innerHTML=['Sótano','1ª planta','2ª planta'].map(z=>{const t=cabs.filter(x=>x.z===z).length,f=libres.filter(x=>x.z===z).length;return`<button class="zone" data-zone="${z}"><b>${z}</b><span class="muted">${t} cabinas</span><span class="n">${f}</span><span class="muted">libres</span></button>`}).join('');
  $('#freeList').innerHTML=libres.length?libres.map(x=>{const r=freeRun(day,x.c,st.hour);return`<div class="item"><span class="ring"></span><div class="grow"><b>${esc(x.n)}</b> <span class="muted">· ${esc(x.z)}</span><div class="muted">Libre hasta las ${slotTime(st.hour+r)}</div></div><button class="btn sm ghost" data-book="${esc(x.c)}">Reservar</button></div>`}).join(''):'<div class="empty">No hay cabinas libres a esa hora.</div>'}
 
@@ -338,7 +340,7 @@ function renderGrid(){
  let h='<thead><tr><th class="name"></th>';
  for(let i=0;i<SLOTS;i+=2)h+=`<th colspan="2">${slotTime(i)}</th>`;
  h+='</tr></thead><tbody>';
- for(const x of list){h+=`<tr><th class="name" scope="row">${esc(x.n)}</th>`;
+ for(const x of list){h+=`<tr${x.bloq?' class="bloq"':''}><th class="name" scope="row">${x.bloq?'<span class="no" title="No reservable">⦸</span> ':''}${esc(x.n)}</th>`;
   for(let i=0;i<SLOTS;i++){const m=mineAt(st.day,x.c,i),sel=st.sel&&st.sel.day===st.day&&st.sel.c===x.c&&i>=st.sel.s&&i<st.sel.s+st.sel.len;
    const ok=m||sel||free(st.day,x.c,i),lab=`${x.n} ${slotTime(i)} ${m?'reservada por ti':ok?'libre':'no disponible'}`;
    h+=ok?`<td class="c"><button class="dot ${sel?'sel':m?'mine':''}" data-c="${esc(x.c)}" data-i="${i}" aria-label="${esc(lab)}"></button></td>`:`<td class="c" aria-label="${esc(lab)}"></td>`}
@@ -354,6 +356,7 @@ async function showDay(day,force){
 
 // --- reservar ---
 function check(day,c,s,len){
+ if(isBloq(day,c))return'Esta cabina no se puede reservar con tu usuario.';
  if(len*30>RULES.maxMin)return'Máximo 2 horas por reserva.';
  if(s+len>SLOTS)return'El horario termina a las 21:00.';
  for(let i=s;i<s+len;i++)if(!free(day,c,i))return'Esa franja no está libre entera.';
@@ -396,12 +399,16 @@ function renderMine(){
 // --- automático ---
 function cabName(c){for(const d of Object.values(data)){const a=d.aulas.find(k=>k.c===c);if(a)return a.n}return c}
 function renderAutos(){
+ const nb=$('#newAuto');if(nb){nb.disabled=autos.length>=MAX_AUTO;nb.textContent=autos.length>=MAX_AUTO?'Máximo 3 horarios':`Añadir horario (${autos.length}/3)`}
  $('#autos').innerHTML=autos.map(a=>`<div class="card"><div class="row"><div class="grow"><div class="h3" style="text-transform:capitalize">${esc(DL[a.wd])}s · ${slotTime(a.s)} – ${slotTime(a.s+a.len)}</div><div class="muted">${a.pref.map(c=>esc(cabName(c))).join(' → ')}</div></div><button class="switch" role="switch" aria-label="Activar" aria-checked="${a.on}" data-tog="${a.id}"></button></div><div style="margin-top:10px;text-align:right"><button class="btn danger" data-delauto="${a.id}">Eliminar</button></div></div>`).join('')}
+const MAX_AUTO=3;
 async function syncAutos(){save('cab_autos',autos);renderAutos();if(DEMO)return;
- try{await call('/auto',{reglas:autos.map(a=>({id:a.id,wd:a.wd,on:a.on,ini:slotTime(a.s),fin:slotTime(a.s+a.len),pref:a.pref,desc:load('cab_desc','Estudio')}))})}catch(e){toast(e.message)}}
+ try{await call('/auto',{reglas:autos.map(a=>({id:a.id,wd:a.wd,on:a.on,ini:slotTime(a.s),fin:slotTime(a.s+a.len),pref:a.pref,desc:load('cab_desc','Estudio')}))})}catch(e){if(!/KV|almac/i.test(e.message))toast(e.message)}}
 function openAuto(){
  let a={wd:1,s:2,len:4,pref:[]};
- const todas=()=>{const m=new Map();for(const x of DEMO_CAB)m.set(x.c,{...x,z:zoneOf(x.n)});for(const d of Object.values(data))for(const x of d.aulas)m.set(x.c,x);
+ const todas=()=>{const m=new Map(),ok=new Set();if(DEMO)for(const x of DEMO_CAB){m.set(x.c,{...x,z:zoneOf(x.n)});ok.add(x.c)}
+  for(const d of Object.values(data))for(const x of d.aulas){if(!m.has(x.c))m.set(x.c,x);if(!x.bloq)ok.add(x.c)}
+  for(const c of [...m.keys()])if(!ok.has(c))m.delete(c);
   const ord=z=>ZONES.indexOf(z);return[...m.values()].sort((p,q)=>ord(p.z)-ord(q.z)||p.n.localeCompare(q.n,'es',{numeric:true}))};
  let cabs=todas();
  const draw=()=>{$('#shBody').innerHTML=`<div class="big" id="shT">Nuevo horario</div>
@@ -415,7 +422,7 @@ function openAuto(){
   $('#shBody').querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const c=b.dataset.pc,i=a.pref.indexOf(c);i>=0?a.pref.splice(i,1):a.pref.push(c);draw()});
   $('#aS').onchange=e=>a.s=+e.target.value;$('#aL').onchange=e=>a.len=+e.target.value;
   $('#cancel').onclick=()=>$('#sheet').classList.remove('on');
-  $('#ok').onclick=()=>{if(a.s+a.len>SLOTS){$('#err').textContent='Debe terminar antes de las 21:00.';return}if(!a.pref.length){$('#err').textContent='Elige al menos una cabina.';return}
+  $('#ok').onclick=()=>{if(autos.length>=MAX_AUTO){$('#err').textContent='Máximo 3 reservas automáticas por semana.';return}if(a.s+a.len>SLOTS){$('#err').textContent='Debe terminar antes de las 21:00.';return}if(!a.pref.length){$('#err').textContent='Elige al menos una cabina.';return}
    autos.push({...a,id:Date.now(),on:true});$('#sheet').classList.remove('on');syncAutos();toast('Horario guardado')}};
  draw();$('#sheet').classList.add('on');
  if(!DEMO)(async()=>{for(const d of DAYS){const k=iso(d);if(data[k])continue;try{await getDay(k)}catch(e){break}if(!$('#sheet').classList.contains('on'))return;const n=todas();if(n.length!==cabs.length){cabs=n;draw()}}})()}
@@ -438,7 +445,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.dataset.tog){const a=autos.find(a=>String(a.id)===t.dataset.tog);a.on=!a.on;syncAutos()}
  else if(t.dataset.delauto){autos=autos.filter(a=>String(a.id)!==t.dataset.delauto);syncAutos()}
  else if(t.dataset.retry){syncErr='';paintSync();showDay(null,true)}
- else if(t.id==='newAuto')openAuto()});
+ else if(t.id==='newAuto'){if(autos.length>=MAX_AUTO)toast('Máximo 3 reservas automáticas por semana. Borra una para añadir otra.');else openAuto()}});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
 
