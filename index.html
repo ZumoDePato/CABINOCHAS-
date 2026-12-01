@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cabinochas">
-<meta name="theme-color" content="#1c130d">
+<meta name="theme-color" content="#eadcbf">
 <title>Cabinochas</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -18,7 +18,14 @@
    PICTURE: tarjeta de "tu próxima reserva" y, en Cabinas, la rejilla de círculos en orden fijo
    COLOUR and TYPE: nogal muy oscuro, tarjetas de madera media, latón, verde salvia para libre. DM Serif Display + Inter
    LAYOUT: una columna, mucho aire, barra inferior de cuatro pestañas, hojas que suben desde abajo */
-:root{color-scheme:dark;--bg:#1c130d;--card:#2a1d14;--card2:#35261b;--line:#43301f;--ink:#f3e7d3;--mute:#b39b7c;--brass:#d6a957;--free:#93b67e;--red:#e08a70;--r:22px}
+:root{color-scheme:light;--bg:#eadcbf;--card:#f6eedb;--card2:#e2d1ae;--line:#d2bd95;--ink:#3a2516;--mute:#7b6750;--brass:#8a5530;--free:#5f8b49;--red:#b14f2e;--on:#fff8ea;--nav:rgba(246,238,219,.93);--grey:#6d6d68;--dangerline:#d8a58f;--r:22px;
+ --planks:repeating-linear-gradient(0deg,transparent 0 118px,rgba(120,85,45,.10) 118px 120px),repeating-linear-gradient(90deg,rgba(255,255,255,.0) 0 3px,rgba(140,100,55,.045) 3px 4px)}
+:root[data-tema=gris]{color-scheme:light;--bg:#d9d8d2;--card:#efeee9;--card2:#cfcdc4;--line:#bdbab0;--ink:#2f2f2c;--mute:#6d6d68;--brass:#8a5530;--free:#5f8b49;--red:#b14f2e;--on:#fff8ea;--nav:rgba(239,238,233,.93);--dangerline:#d8a58f;
+ --planks:repeating-linear-gradient(0deg,transparent 0 118px,rgba(60,60,55,.10) 118px 120px),repeating-linear-gradient(90deg,transparent 0 3px,rgba(90,90,80,.045) 3px 4px)}
+:root[data-tema=oscuro]{color-scheme:dark;--bg:#1c130d;--card:#2a1d14;--card2:#35261b;--line:#43301f;--ink:#f3e7d3;--mute:#b39b7c;--brass:#d6a957;--free:#93b67e;--red:#e08a70;--on:#1c130d;--nav:rgba(42,29,20,.92);--dangerline:#5b3426;--planks:none}
+body{background-image:var(--planks)}
+.wood-band{height:10px;border-radius:6px;background:linear-gradient(90deg,#7a4a2a,#8f5a33 40%,#6d4224);margin:2px 0 18px;opacity:.9}
+:root[data-tema=oscuro] .wood-band{opacity:.6}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
@@ -54,22 +61,22 @@ main{max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px)
 .zone .n{font:400 30px/1 "DM Serif Display",serif;color:var(--free);margin-top:auto}
 .hours{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}.hours::-webkit-scrollbar{display:none}
 .hour{flex:none;border:0;background:var(--card2);border-radius:14px;padding:10px 14px;font-weight:500;cursor:pointer;min-height:44px}
-.hour[aria-pressed=true]{background:var(--brass);color:#1c130d}
+.hour[aria-pressed=true]{background:var(--brass);color:var(--on)}
 .list{margin-top:12px}
 .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
 .ring{width:14px;height:14px;border-radius:50%;background:var(--free);flex:none}
-.btn{border:0;border-radius:16px;min-height:46px;padding:0 18px;font-weight:600;cursor:pointer;background:var(--brass);color:#1c130d}
+.btn{border:0;border-radius:16px;min-height:46px;padding:0 18px;font-weight:600;cursor:pointer;background:var(--brass);color:var(--on)}
 .btn.sm{min-height:38px;padding:0 14px;font-size:14px;border-radius:12px}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.danger{background:transparent;color:var(--red);border:1px solid #5b3426;min-height:38px;font-size:14px}
+.btn.danger{background:transparent;color:var(--red);border:1px solid var(--dangerline);min-height:38px;font-size:14px}
 .btn:disabled{opacity:.4}
 .empty{color:var(--mute);text-align:center;padding:22px 10px}
 /* rejilla */
 .days{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.days::-webkit-scrollbar{display:none}
 .day{flex:none;width:52px;height:60px;border-radius:16px;border:0;background:var(--card);display:grid;place-items:center;align-content:center;cursor:pointer}
 .day b{font-size:19px;line-height:1.1}.day small{font-size:12px;color:var(--mute)}
-.day[aria-pressed=true]{background:var(--brass);color:#1c130d}.day[aria-pressed=true] small{color:#1c130d}
+.day[aria-pressed=true]{background:var(--brass);color:var(--on)}.day[aria-pressed=true] small{color:var(--on)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:transparent;border-radius:20px;padding:7px 14px;font-size:14px;min-height:38px;cursor:pointer}
 .chip[aria-pressed=true]{border-color:var(--brass);color:var(--brass)}
@@ -91,7 +98,7 @@ tbody tr+tr td,tbody tr+tr th{border-top:1px solid rgba(255,255,255,.035)}
 .sync.on{display:flex}.sync button{background:none;border:0;color:var(--brass);font-weight:600;font-size:13px;padding:2px 4px;min-height:0;cursor:pointer}.sync.err{color:var(--red)}
 @keyframes sp{to{transform:rotate(360deg)}}.sync i{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--brass);border-radius:50%;animation:sp .8s linear infinite}.sync.err i{display:none}
 /* barra inferior */
-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(42,29,20,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;max-width:600px;margin:0 auto}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--nav);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;max-width:600px;margin:0 auto}
 nav button{background:none;border:0;color:var(--mute);font-size:12px;padding:10px 0 9px;display:grid;justify-items:center;gap:3px;cursor:pointer;min-height:60px}
 nav svg{width:23px;height:23px}
 nav button[aria-current=page]{color:var(--brass)}
@@ -104,7 +111,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
 input,select{width:100%;font:16px Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:48px}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 .err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--brass);color:#1c130d;font-weight:600;padding:10px 18px;border-radius:20px;z-index:50;display:none;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--brass);color:var(--on);font-weight:600;padding:10px 18px;border-radius:20px;z-index:50;display:none;max-width:90vw;text-align:center}
 .switch{width:50px;height:30px;border-radius:15px;background:var(--bg);border:1px solid var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:.2s}
 .switch[aria-checked=true]{background:var(--free)}.switch[aria-checked=true]::after{left:23px;background:#fff}
@@ -118,7 +125,7 @@ ul.rules li:first-child{border:0}ul.rules b{color:var(--ink);font-weight:600;whi
 /* asistente */
 .chat{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
 .msg{max-width:88%;padding:12px 15px;border-radius:18px;line-height:1.45;font-size:15.5px;white-space:pre-wrap}
-.msg.me{align-self:flex-end;background:var(--brass);color:#1c130d;border-bottom-right-radius:6px}
+.msg.me{align-self:flex-end;background:var(--brass);color:var(--on);border-bottom-right-radius:6px}
 .msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
 .opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .opt{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -144,6 +151,8 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
 .check{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--ink);font-size:15px;cursor:pointer}
 .check input{width:22px;height:22px;min-height:0;accent-color:var(--brass)}
 </style>
+<script>try{const t=JSON.parse(localStorage.getItem('cab_tema'));if(t&&t!=='madera')document.documentElement.dataset.tema=t}catch(e){}</script>
+<link rel="icon" type="image/png" href="icon-512.png">
 </head>
 <body>
 <main>
@@ -151,6 +160,7 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
 
   <section class="view on" id="v-inicio">
     <div class="top"><div><div class="brand">cabinochas<i>.</i></div><div class="sub">Conservatorio · Espacios de estudio</div></div><button class="avatar" data-v="perfil" id="ini" aria-label="Perfil">R</button></div>
+    <div class="wood-band" aria-hidden="true"></div>
     <div class="eyebrow" id="hoyTxt"></div>
     <h1 class="hello" id="hello">Hola.</h1>
     <p class="ask">¿Qué vas a estudiar hoy?</p>
@@ -190,6 +200,8 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
   <section class="view" id="v-perfil">
     <h2 class="hello" style="font-size:34px;margin-bottom:16px">Perfil</h2>
     <div class="card row"><div class="door serif" style="font-size:24px;color:var(--brass)" id="ini2">R</div><div class="grow"><div class="h3" id="whoami"></div><div class="muted">Alumno · RCSMM</div></div><button class="btn danger" id="logout">Salir</button></div>
+    <div class="sec"><h2>Aspecto</h2></div>
+    <div class="seg" id="temas"><button class="chip" data-tema="madera">Madera clara</button><button class="chip" data-tema="gris">Madera gris</button><button class="chip" data-tema="oscuro">Oscuro</button></div>
     <div class="sec"><h2>Reserva automática</h2></div>
     <p class="muted" style="margin-top:-4px">Cuando un día entra en el plazo (7 días antes), la app reserva la primera cabina libre de tu lista. Puedes tener hasta 9 horarios a la semana.</p>
     <div id="autos"></div>
@@ -417,7 +429,7 @@ function renderMine(){
  if(up.length)h+=`<p class="muted">${up.length} de ${RULES.active} reservas activas.</p>`;
  if(cl.length){h+='<div class="sec"><h2>Horario de clase</h2></div><p class="muted" style="margin-top:-4px">Clases asignadas por el conservatorio. No cuentan en tus límites de reservas.</p>';last='';
   for(const m of cl){if(m.day!==last){h+=`<div class="eyebrow" style="margin:14px 0 8px">${dia(m.day)}</div>`;last=m.day}
-   h+=`<div class="card row" style="opacity:.85"><div class="door" style="color:var(--mute)">${DOOR}</div><div class="grow"><div class="h3">${esc(m.que||'Clase')}</div><div class="muted">${esc(m.n)} · ${slotTime(m.s)} – ${slotTime(m.s+m.len)}${m.prof?' · '+esc(m.prof):''}</div></div><span class="pill">Clase</span></div>`}}
+   {const ed=aulaClase(m);h+=`<div class="card row" style="opacity:.92"><div class="door" style="color:var(--mute)">${DOOR}</div><div class="grow"><div class="h3">${esc(m.que||'Clase')}</div><div class="muted">${ed?`<b style="color:var(--ink)">${esc(ed)}</b> <span style="text-decoration:line-through">${esc(m.n)}</span>`:esc(m.n)} · ${slotTime(m.s)} – ${slotTime(m.s+m.len)}${m.prof?' · '+esc(m.prof):''}</div>${ed?'<div class="muted" style="font-size:13px">Aula corregida por ti</div>':''}</div><button class="btn sm ghost" data-editcl="${esc(claveClase(m))}">${ed?'Cambiar':'Editar aula'}</button></div>`}}}
  $('#mias').innerHTML=h}
 // --- automático ---
 function cabName(c){for(const d of Object.values(data)){const a=d.aulas.find(k=>k.c===c);if(a)return a.n}return c}
@@ -520,6 +532,33 @@ document.addEventListener('click',e=>{const t=e.target.closest('button[data-anul
 // alto real de la pantalla (barras del navegador incluidas)
 const fitH=()=>document.documentElement.style.setProperty('--vh',(window.visualViewport?window.visualViewport.height:innerHeight)*0.01+'px');
 fitH();addEventListener('resize',fitH);if(window.visualViewport)visualViewport.addEventListener('resize',fitH);
+
+
+// --- aula de clase corregida (solo se ve en este móvil; Codex no se toca) ---
+let aulasCl=load('cab_aulacl',{});
+const claveClase=m=>[new Date(m.day+'T12:00').getDay(),slotTime(m.s),slotTime(m.s+m.len),m.c,(m.que||'').toLowerCase()].join('|');
+const aulaClase=m=>aulasCl[claveClase(m)]||'';
+function editarAulaClase(k){
+ const m=mine.find(x=>x.clase&&claveClase(x)===k);if(!m)return;
+ const vistas=new Set();for(const d of Object.values(data))for(const a of d.aulas)vistas.add(a.n);for(const x of DEMO_CAB)vistas.add(x.n);
+ $('#shBody').innerHTML=`<div class="big" id="shT">Aula de ${esc(m.que||'la clase')}</div>
+  <p class="muted">${esc(DL[new Date(m.day+'T12:00').getDay()])}s · ${slotTime(m.s)} – ${slotTime(m.s+m.len)}${m.prof?' · '+esc(m.prof):''}<br>En Codex pone: <b>${esc(m.n)}</b></p>
+  <label for="acl">Aula real</label><input id="acl" list="aclList" value="${esc(aulaClase(m))}" placeholder="Ej: 2C4 o 105" maxlength="40" autocomplete="off">
+  <datalist id="aclList">${[...vistas].sort((a,b)=>a.localeCompare(b,'es',{numeric:true})).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <p class="muted" style="font-size:13px">Solo cambia lo que ves tú en la app. Se aplica a esta clase todas las semanas.</p>
+  <div class="row" style="margin-top:6px">${aulaClase(m)?'<button class="btn ghost grow" id="aclDel">Quitar</button>':'<button class="btn ghost grow" id="aclNo">Cancelar</button>'}<button class="btn grow" id="aclOk">Guardar</button></div>`;
+ const fin=()=>{save('cab_aulacl',aulasCl);$('#sheet').classList.remove('on');renderMine()};
+ $('#aclOk').onclick=()=>{const v=$('#acl').value.trim();if(v&&v!==m.n)aulasCl[k]=v;else delete aulasCl[k];fin();toast(v?'Aula guardada':'Aula sin cambios')};
+ const del=$('#aclDel');if(del)del.onclick=()=>{delete aulasCl[k];fin()};
+ const no=$('#aclNo');if(no)no.onclick=()=>$('#sheet').classList.remove('on');
+ $('#sheet').classList.add('on');setTimeout(()=>$('#acl').focus(),150)}
+// --- tema ---
+function pintaTemas(){const t=load('cab_tema','madera');document.querySelectorAll('#temas [data-tema]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tema===t))}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.editcl)editarAulaClase(t.dataset.editcl);
+ else if(t.dataset.tema){save('cab_tema',t.dataset.tema);if(t.dataset.tema==='madera')delete document.documentElement.dataset.tema;else document.documentElement.dataset.tema=t.dataset.tema;
+  const c={madera:'#eadcbf',gris:'#d9d8d2',oscuro:'#1c130d'}[t.dataset.tema];document.querySelector('meta[name=theme-color]').content=c;pintaTemas()}});
+pintaTemas();
 
 // --- sesión ---
 function showLogin(){const u=load('cab_user','');$('#lu').value=u;$('#lr').checked=load('cab_rem',true);$('#login').classList.add('on')}
