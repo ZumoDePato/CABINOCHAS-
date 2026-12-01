@@ -253,7 +253,7 @@ const DOOR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const DEMO_CAB=[['301','1C1 (S1)'],['321','CS1'],['315','-1C1'],['316','-1C2'],['317','-1C3'],['318','-1C4'],['319','-1C5'],['323','-1C6'],['324','-1C7'],['327','2C1'],['328','2C2'],['329','2C3'],['330','2C4'],['320','2C5'],['332','2C6'],['331','2C7'],['333','2C8'],['325','2C9'],['326','2C10'],['335','2C11'],['336','2C12'],['337','2C13'],['338','2C14'],['322','2C15']].map(([c,n])=>({c,n}));
 
 let token='';try{token=localStorage.getItem('cab_token')||sessionStorage.getItem('cab_token')||''}catch(e){}
-let mine=load('cab_mine',[]),autos=load('cab_autos',[]);
+let mine=load('cab_mine',[]).filter(m=>m.app||m.codex===false),autos=load('cab_autos',[]);
 const today=new Date();today.setHours(12,0,0,0);
 const DAYS=[...Array(RULES.ahead+1)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
 const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
@@ -313,7 +313,7 @@ async function getDay(day,force){
  for(const a of j.aulas){const arr=Array(SLOTS).fill(false);for(const[x,y]of(j.ocupado[a.c]||[]))for(let i=0;i<SLOTS;i++){const s=RULES.start*60+i*30;if(x<s+30&&y>s)arr[i]=true}occ[a.c]=arr}
  const deCodex=j.mias.map(fromCodex);
  // Si no reconozco una reserva tuya en Codex, la conservo mientras su cabina siga ocupada (si se libera, la dan por anulada)
- const guardadas=mine.filter(m=>m.day===day&&!deCodex.some(x=>x.c===m.c&&x.s===m.s)&&occ[m.c]&&Array.from({length:m.len},(_,k)=>m.s+k).every(i=>occ[m.c][i]));
+ const guardadas=mine.filter(m=>m.app&&m.day===day&&!deCodex.some(x=>x.c===m.c&&x.s===m.s)&&occ[m.c]&&Array.from({length:m.len},(_,k)=>m.s+k).every(i=>occ[m.c][i]));
  mine=mine.filter(m=>m.day!==day).concat(deCodex,guardadas);save('cab_mine',mine);
  data[day]={aulas:j.aulas.map(a=>({...a,z:zoneOf(a.n)})),occ};save('cab_d2_'+day,{t:Date.now(),v:data[day]});return data[day]}
 
@@ -396,7 +396,7 @@ function openBook(day,c,s,pref){
    save('cab_desc',dsc);const ok=$('#ok');ok.disabled=true;ok.textContent='Reservando…';
    try{
     if(!DEMO)await call('/reservar',{dia:day,c,ini:slotTime(s),fin:slotTime(s+len),desc:dsc});
-    mine.push({id:Date.now(),day,c,n:x.n,s,len,d:dsc,codex:!DEMO});save('cab_mine',mine);
+    mine.push({id:Date.now(),day,c,n:x.n,s,len,d:dsc,codex:!DEMO,app:true});save('cab_mine',mine);
     closeSheet();toast(`Reservada ${x.n} · ${slotTime(s)}–${slotTime(s+len)}`);
     if(!DEMO)showDay(null,true);else{renderGrid();renderHome();renderMine()}
    }catch(err){$('#err').textContent=err.message;ok.disabled=false;ok.textContent='Reintentar'}}};

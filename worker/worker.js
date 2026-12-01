@@ -176,6 +176,13 @@ async function listadoS(s, iso, { fresco = false } = {}) {
   return p;
 }
 
+// Valor propio del alumno que ha iniciado sesión (Codex lo rellena en el formulario de reserva)
+function propio(html, campo) {
+  for (const m of html.matchAll(new RegExp(campo + '\\.value\\s*=\\s*["\']([^"\']+)["\']', 'g'))) if (m[1].trim()) return m[1].trim();
+  const f = new RegExp('name=["\']?' + campo + '["\']?[^>]*value=["\']([^"\']+)["\']', 'i').exec(html) || new RegExp('value=["\']([^"\']+)["\'][^>]*name=["\']?' + campo + '["\']?[\\s>/]', 'i').exec(html);
+  return f ? f[1].trim() : '';
+}
+
 function analizar(html, { textos: conTextos = true } = {}) {
   const aulas = [];
   const sel = /name=["']?filtro_Codigo_Aula\[\]["']?[^>]*>([\s\S]*?)<\/select>/i.exec(html);
@@ -186,8 +193,8 @@ function analizar(html, { textos: conTextos = true } = {}) {
   if (mm) { try { ocup = JSON.parse(mm[1]); } catch {} }
   const ocupado = {};
   for (const [c, iv] of Object.entries(ocup)) ocupado[c] = Object.entries(iv).map(([a, b]) => [aMin(a), aMin(b)]).filter(([a, b]) => b > a);
-  const alumno = /reservar_Alumno\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || '';
-  const nombre = /reservar_Alumno_Nombre\.value\s*=\s*["']([^"']*)["']/.exec(html)?.[1] || /name=["']?reservar_Alumno_Nombre["']?[^>]*value=["']([^"']+)["']/i.exec(html)?.[1] || '';
+  const alumno = propio(html, 'reservar_Alumno');
+  const nombre = propio(html, 'reservar_Alumno_Nombre');
   const textos = conTextos ? [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)].map(m => b64(m[1])).filter(t => t.includes('Alumno:')) : [];
   // Bloqueadas para este alumno: Codex pone el icono de prohibido y no deja pulsar sus casillas.
   const bloq = new Set();
@@ -205,33 +212,28 @@ function analizar(html, { textos: conTextos = true } = {}) {
 
 const normNombre = x => sinTildes(String(x || '')).toLowerCase().replace(/\s+/g, ' ').trim();
 const alumnoDe = t => { const m = /Alumno:\s*([^<\n]+?)\s*(?:<|Observaciones|$)/.exec(t); return m ? ent(m[1]).trim() : ''; };
-// Codex solo pone «Para borrar esta reserva» en las propias y mientras no han empezado. Las que están en curso
-// se reconocen por el nombre del alumno (aprendido de las anteriores o del formulario de reserva).
+// Tus reservas son SOLO las que están a tu nombre (el del alumno con el que has entrado en Codex).
+// Si aún no se conoce tu nombre, solo cuentan las que Codex te deja borrar.
 function misReservas(info, iso, nombre) {
-  const out = [], vistos = new Set();
+  const out = [], vistos = new Set(), yo = normNombre(nombre);
   const datos = t => { const h = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(t), a = /Aula:\s*(\d+)\s*-\s*([^<\n]+)/.exec(t); return h && a ? { dia: iso, c: a[1], n: ent(a[2]).trim(), ini: hhmm(+h[1] * 60 + +h[2]), fin: hhmm(+h[3] * 60 + +h[4]) } : null; };
-  const propios = new Set(nombre ? [normNombre(nombre)] : []);
+  const ids = {};
+  for (const t of info.textos) { const b = /borrar_reserva_manual\('([^']+)'\s*,\s*'([^']*)'\)/.exec(t), d = datos(t); if (b && d) ids[d.c + d.ini] = { id: b[1], det: b[2] }; }
   for (const t of info.textos) {
-    const b = /borrar_reserva_manual\('([^']+)'\s*,\s*'([^']*)'\)/.exec(t), d = datos(t);
-    if (!b || !d || vistos.has(d.c + d.ini)) continue;
-    vistos.add(d.c + d.ini); out.push({ ...d, id: b[1], det: b[2] });
-    const al = alumnoDe(t); if (al) { propios.add(normNombre(al)); out.nombre = al; }
-  }
-  for (const t of info.textos) {
-    if (/borrar_reserva_manual/.test(t)) continue;
-    const d = datos(t), al = alumnoDe(t);
-    if (!d || !al || !propios.has(normNombre(al)) || vistos.has(d.c + d.ini)) continue;
-    vistos.add(d.c + d.ini); out.push({ ...d, id: null, det: '', enCurso: true });
+    const d = datos(t); if (!d || vistos.has(d.c + d.ini)) continue;
+    const al = normNombre(alumnoDe(t)), b = ids[d.c + d.ini];
+    const mia = yo ? al === yo : (!!b && /borrar_reserva_manual/.test(t));
+    if (!mia) continue;
+    vistos.add(d.c + d.ini);
+    out.push(b ? { ...d, id: b.id, det: b.det } : { ...d, id: null, det: '', enCurso: true });
   }
   return out;
 }
-// Nombre del alumno según el formulario de reserva de la propia página
-const nombreForm = html => (formulario(html, /<form[^>]*name=["']?formu_reservar["']?[^>]*>([\s\S]*?)<\/form>/i) || []).find(f => f[0] === 'reservar_Alumno_Nombre')?.[1] || '';
+const nombreForm = html => propio(html, 'reservar_Alumno_Nombre');
 async function misDia(s, html, iso) {
-  const info = analizar(html);
-  const m = misReservas(info, iso, s.t.nombre || nombreForm(html));
-  if (m.nombre && m.nombre !== s.t.nombre) { s.t.nombre = m.nombre; s.nuevo = await cifrar(s.env, s.t); }
-  return m;
+  const n = nombreForm(html);
+  if (n && n !== s.t.nom2) { s.t.nom2 = n; s.nuevo = await cifrar(s.env, s.t); }
+  return misReservas(analizar(html), iso, s.t.nom2 || n);
 }
 
 const libre = (info, c, a, b) => !(info.ocupado[c] || []).some(([x, y]) => x < b && y > a);
@@ -291,7 +293,7 @@ async function api(path, body, env) {
     if (!user || !pass) throw new HttpErr(400, 'Falta usuario o contraseña');
     const s = await entrar(String(user).trim(), String(pass));
     const token = await cifrar(env, { u: String(user).trim(), p: String(pass), c: s.jar.c, uid: s.uid });
-    const nom = /reservar_Alumno_Nombre\.value\s*=\s*["']([^"']*)["']/.exec(s.html)?.[1];
+    const nom = propio(s.html, 'reservar_Alumno_Nombre');
     return { token, nombre: nom ? ent(nom) : user };
   }
   const s = await sesion(env, body.token || '');
