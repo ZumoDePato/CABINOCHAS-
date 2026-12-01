@@ -200,6 +200,17 @@ nav{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;
 :root[data-tema=oscuro] .dot.sel{box-shadow:0 0 0 3px var(--brass)}
 :root[data-tema=oscuro] .chip,:root[data-tema=oscuro] .btn.ghost{background:transparent}
 :root[data-tema=oscuro] .chip[aria-pressed=true]{background:transparent;box-shadow:none}
+/* Pantallas grandes (iPad, ordenador): usar todo el ancho */
+@media (min-width:700px){
+ html{font-size:18px}
+ main{max-width:1040px;padding:calc(env(safe-area-inset-top) + 32px) 40px calc(130px + env(safe-area-inset-bottom))}
+ nav{left:50%;right:auto;width:min(860px,calc(100% - 48px));transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom))}
+ nav button{min-height:68px;font-size:13px}nav svg{width:26px;height:26px}
+ .sheet .in{max-width:760px;border-radius:28px;bottom:24px;left:24px;right:24px;margin:0 auto}
+ .hello{font-size:50px}
+ .card{padding:22px 26px}
+}
+@media (min-width:1000px){ main{max-width:1180px} }
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem('cab_tema'));if(t&&t!=='madera')document.documentElement.dataset.tema=t}catch(e){}</script>
 <link rel="icon" type="image/png" href="icon-512.png">
