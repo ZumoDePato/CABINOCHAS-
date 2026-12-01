@@ -6,7 +6,7 @@ const CODEX = 'https://www.codex.pro';
 const AULA = 'https://www.informaticacentros.com/centrosnet/codexpro_agenda_aulas_listado.php';
 const PREFIJO = 'CsmMadrid'; // alterUserCsmMadrid() en codex.pro
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-const MAX_AUTO = 3;
+const MAX_AUTO = 9;
 const REGLAS = { maxMin: 120, inicio: 9 * 60, fin: 21 * 60, antelacion: 7 };
 
 class HttpErr extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -225,6 +225,11 @@ function misReservas(info, iso, nombre) {
     const mia = yo ? al === yo : (!!b && /borrar_reserva_manual/.test(t));
     if (!mia) continue;
     vistos.add(d.c + d.ini);
+    // Clase: lleva profesor, asignatura o grupo, o es de horario fijo (no es una reserva tuya de estudio)
+    const prof = /Profesor(?:a)?\s*:\s*([^<\n]*?)\s*(?:<|Alumno|Reserva|Observaciones|$)/i.exec(t)?.[1]?.trim();
+    const clase = !!prof || /Asignatura\s*:|Grupo\s*:|borrar_reserva_horario_grupo|borrar_reserva_periodica/i.test(t);
+    const tipo = /Reserva\s*:\s*([^<\n]*?)\s*(?:<|Alumno|Profesor|Observaciones|$)/i.exec(t)?.[1]?.trim() || '';
+    if (clase) { out.push({ ...d, id: null, det: '', clase: true, prof: prof ? ent(prof) : '', que: ent(tipo) }); continue; }
     out.push(b ? { ...d, id: b.id, det: b.det } : { ...d, id: null, det: '', enCurso: true });
   }
   return out;
@@ -310,8 +315,7 @@ async function api(path, body, env) {
     if (path === '/ia') return asistente(env, s, body);
     if (path === '/anular') return anular(env, s, body);
     if (path === '/auto') {
-      const reglas = (body.reglas || []).slice(0, MAX_AUTO);
-      if ((body.reglas || []).length > MAX_AUTO) throw new HttpErr(400, 'Máximo ' + MAX_AUTO + ' reservas automáticas por semana');
+      const reglas = body.reglas || [];
       if (!env.KV) return { ok: true, activo: false };
       await env.KV.put('auto:' + s.t.u, JSON.stringify({ token: s.nuevo || body.token, reglas }));
       return { ok: true, activo: true };
