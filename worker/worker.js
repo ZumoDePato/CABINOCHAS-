@@ -363,15 +363,28 @@ function entenderSimple(txt, hoy) {
     const f = /(\d{1,2})[\/-](\d{1,2})/.exec(t);
     if (!r.dia && f) { const y = hoy.slice(0, 4); r.dia = `${y}-${f[2].padStart(2, '0')}-${f[1].padStart(2, '0')}`; }
   }
-  const h = (x, y) => { let H = +x; if (H < 9) H += 12; return H * 60 + (y ? +y : 0); };
-  const rango = /(?:de|entre)\s+las?\s+(\d{1,2})(?:[:.h](\d{2}))?\s*(?:a|hasta|y)\s+las?\s+(\d{1,2})(?:[:.h](\d{2}))?/.exec(t) || /(\d{1,2})(?:[:.h](\d{2}))?\s*(?:a|-|hasta)\s*(\d{1,2})(?:[:.h](\d{2}))?\s*h?/.exec(t);
-  const una = /a las?\s+(\d{1,2})(?:[:.h](\d{2}))?/.exec(t);
-  if (rango && +rango[1] <= 21 && +rango[3] <= 21) { r.desde = hhmm(h(rango[1], rango[2])); r.hasta = hhmm(h(rango[3], rango[4])); }
-  else if (una) { r.desde = hhmm(h(una[1], una[2])); }
+  const tarde = /de la tarde|de la noche|por la tarde/.test(t), mananaH = /de la manana|por la manana/.test(t);
+  const tt = t.replace(/\s+y media/g, ':30').replace(/\s+y cuarto/g, ':15').replace(/\s+menos cuarto/g, ':-15');
+  const h = (x, y) => { let H = +x, M = y ? +y : 0; if (M < 0) { H -= 1; M = 60 + M; } if (tarde && H < 12) H += 12; else if (!mananaH && H < 9) H += 12; return H * 60 + M; };
+  const T = String.raw`(\d{1,2})(?:[:.h](\-?\d{2}))?\s*(?:h\b|horas?\b)?`;
+  const rango = new RegExp(String.raw`(?:de|desde|entre)\s+(?:las?\s+)?` + T + String.raw`\s*(?:a|hasta|y|-|al?)\s*(?:las?\s+)?` + T).exec(tt)
+    || new RegExp(T + String.raw`\s*(?:-|a|hasta)\s*(?:las?\s+)?` + T).exec(tt);
+  const desdeSolo = new RegExp(String.raw`(?:a partir de|desde)\s+(?:las?\s+)?` + T).exec(tt) || new RegExp(String.raw`\ba\s+las?\s+` + T).exec(tt);
+  const hastaSolo = new RegExp(String.raw`hasta\s+(?:las?\s+)?` + T).exec(tt);
+  if (rango && +rango[1] <= 23 && +rango[3] <= 23) {
+    let a = h(rango[1], rango[2]), b = h(rango[3], rango[4]);
+    if (b <= a && b + 720 <= REGLAS.fin) b += 720;
+    r.desde = hhmm(a); r.hasta = hhmm(b); r.franja = true;
+  } else {
+    if (desdeSolo) r.desde = hhmm(h(desdeSolo[1], desdeSolo[2]));
+    if (hastaSolo) { r.hasta = hhmm(h(hastaSolo[1], hastaSolo[2])); r.desde ??= '09:00'; r.franja = true; }
+  }
+  if (r.desde) {}
   else if (/por la manana|de la manana|esta manana/.test(t)) { r.desde = '09:00'; r.hasta = '14:00'; }
   else if (/por la tarde|de la tarde|esta tarde/.test(t)) { r.desde = '15:00'; r.hasta = '21:00'; }
   else if (/mediodia/.test(t)) { r.desde = '12:00'; r.hasta = '15:00'; }
-  const d = /(\d+(?:[.,]\d+)?)\s*(?:h\b|hora)/.exec(t), mn = /(\d+)\s*min/.exec(t);
+  const sinHoras = rango ? tt.replace(rango[0], ' ') : tt;
+  const d = /(\d+(?:[.,]\d+)?)\s*(?:h\b|hora)/.exec(sinHoras), mn = /(\d+)\s*min/.exec(sinHoras);
   if (/media hora/.test(t)) r.duracion_min = 30; else if (/\buna hora\b|\bhora\b(?!s)/.test(t) && !d) r.duracion_min = 60; else if (/dos horas/.test(t)) r.duracion_min = 120; else if (mn) r.duracion_min = +mn[1]; else if (d) r.duracion_min = Math.round(parseFloat(d[1].replace(',', '.')) * 60);
   if (/\baulas?\b|clase/.test(t) && !/cabin/.test(t)) r.zona = 'Aulas'; else if (/sotano/.test(t)) r.zona = 'Sótano'; else if (/primera planta|1ª|planta 1|1a planta/.test(t)) r.zona = '1ª planta'; else if (/segunda planta|2ª|planta 2|2a planta/.test(t)) r.zona = '2ª planta';
   return r;
@@ -396,7 +409,7 @@ async function asistente(env, s, body) {
   const pideAlgo = /cabin|libre|reserv|hora|hoy|manana|mañana|tarde|noche|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|\d/i.test(txt);
   if (!pideAlgo) return { texto: 'Dime qué necesitas, por ejemplo: «una cabina libre mañana de 17 a 19», «un aula el martes por la mañana» o «algo en el sótano hoy por la tarde». Te digo lo que hay libre y tú eliges.', opciones: [], intent: prev };
   // La IA propone; lo que no entienda se completa con el análisis simple; lo que falte, con la conversación anterior
-  const v = (k) => ia[k] ?? simple[k] ?? prev[k] ?? null;
+  const v = (k) => (['desde', 'hasta'].includes(k) && simple.desde ? simple[k] ?? null : null) ?? ia[k] ?? simple[k] ?? prev[k] ?? null;
   const meter = { dia: v('dia'), desde: v('desde'), hasta: v('hasta'), duracion_min: v('duracion_min'), zona: v('zona') };
   let dia = /^\d{4}-\d{2}-\d{2}$/.test(String(meter.dia)) ? meter.dia : hoy;
   const max = hoyMadrid(REGLAS.antelacion);
@@ -439,8 +452,10 @@ async function asistente(env, s, body) {
   const intent = { dia, desde: hhmm(desde), hasta: puesta ? hhmm(hasta) : null, duracion_min: dur, zona };
   const resumen = l => { const por = {}; for (const o of l) por[o.z] = (por[o.z] || new Set()).add(o.c); return Object.entries(por).map(([z, c]) => `${c.size} en ${z}`).join(', '); };
   const unicas = l => { const v = new Set(); return l.filter(o => !v.has(o.c) && v.add(o.c)); };
+  if (puesta) opciones.sort((x, y) => y.largo - x.largo || x.ini.localeCompare(y.ini) || (x.z === 'Aulas') - (y.z === 'Aulas'));
   if (opciones.length) {
-    const u = unicas(opciones);
+    const u = unicas(opciones), enteras = u.filter(o => o.largo >= Math.min(hasta - desde, REGLAS.maxMin));
+    if (puesta) return { texto: `El ${fechaLarga(dia)} ${franja}${donde}: ${enteras.length ? enteras.length + (enteras.length === 1 ? ' espacio libre toda la franja' : ' espacios libres toda la franja') : 'ningún espacio libre la franja entera'}${u.length > enteras.length ? (enteras.length ? ' y ' : ', pero hay ') + (u.length - enteras.length) + ' con hueco parcial' : ''}. Estas son las opciones dentro de ese horario:`, opciones: u.slice(0, 8), intent };
     return { texto: `El ${fechaLarga(dia)}${puesta || dia !== hoy ? ' ' + franja : ' desde las ' + hhmm(desde)}${donde} hay ${u.length} ${u.length === 1 ? 'espacio libre' : 'espacios libres'} (${resumen(u)}). Te propongo estas; pulsa Reservar en la que quieras:`, opciones: u.slice(0, 8), intent };
   }
   // sin hueco: alternativas en el resto del día
