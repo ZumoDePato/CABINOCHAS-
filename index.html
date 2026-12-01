@@ -150,6 +150,39 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
 .login.on{display:flex}.login form{width:100%;max-width:380px}
 .check{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--ink);font-size:15px;cursor:pointer}
 .check input{width:22px;height:22px;min-height:0;accent-color:var(--brass)}
+
+/* ===== Toques de madera (solo CSS, sin imágenes) ===== */
+:root{--g1:rgba(110,66,28,.10);--g2:rgba(255,236,196,.28);--wd1:#9a6339;--wd2:#7a4a2a;--wd3:#5e3820;--hi:rgba(255,235,200,.45)}
+:root[data-tema=roble]{--g1:rgba(100,56,20,.12);--g2:rgba(255,225,170,.22);--wd1:#8f5a2e;--wd2:#6d4222;--wd3:#52311a}
+:root[data-tema=oscuro]{--g1:rgba(0,0,0,.18);--g2:rgba(255,200,130,.04);--wd1:#5a3a24;--wd2:#45291a;--wd3:#341f13;--hi:rgba(255,210,150,.12)}
+/* fondo: tablones con veta */
+body{background-image:
+ repeating-linear-gradient(90deg,transparent 0 62px,var(--g1) 62px 64px),
+ repeating-linear-gradient(90deg,var(--g1) 0 1px,transparent 1px 5px,var(--g2) 5px 6px,transparent 6px 13px,var(--g1) 13px 14px,transparent 14px 23px),
+ linear-gradient(180deg,rgba(255,255,255,.10),transparent 220px)}
+/* tarjetas: chapa de madera con filo biselado */
+.card{background-image:repeating-linear-gradient(90deg,transparent 0 9px,var(--g1) 9px 10px,transparent 10px 17px,var(--g2) 17px 18px);
+ box-shadow:inset 0 1px 0 var(--hi),inset 0 -2px 0 var(--g1),0 2px 0 var(--wd1),0 6px 14px rgba(60,32,10,.18)}
+/* franja: tablón con veta y dos tornillos de latón */
+.wood-band{position:relative;height:16px;border-radius:5px;opacity:1;
+ background:repeating-linear-gradient(90deg,rgba(255,225,170,.16) 0 2px,transparent 2px 9px,rgba(0,0,0,.14) 9px 10px,transparent 10px 21px),linear-gradient(180deg,var(--wd1),var(--wd2) 55%,var(--wd3));
+ box-shadow:inset 0 1px 0 var(--hi),0 3px 6px rgba(50,26,8,.30)}
+.wood-band::before,.wood-band::after{content:"";position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d28a,#a8782c);box-shadow:0 1px 1px rgba(0,0,0,.4)}
+.wood-band::before{left:10px}.wood-band::after{right:10px}
+/* botón principal: madera barnizada */
+.btn:not(.ghost):not(.danger){background:repeating-linear-gradient(90deg,rgba(255,225,170,.10) 0 2px,transparent 2px 8px,rgba(0,0,0,.10) 8px 9px,transparent 9px 17px),linear-gradient(180deg,var(--wd1),var(--wd2));
+ box-shadow:inset 0 1px 0 var(--hi),0 2px 0 var(--wd3),0 5px 8px rgba(50,26,8,.25)}
+.btn:not(.ghost):not(.danger):active{transform:translateY(2px);box-shadow:inset 0 1px 0 var(--hi),0 0 0 var(--wd3)}
+/* barra inferior: listón de madera con borde de latón */
+nav{background:repeating-linear-gradient(90deg,var(--g2) 0 1px,transparent 1px 9px,var(--g1) 9px 10px,transparent 10px 21px),var(--nav);
+ box-shadow:inset 0 2px 0 rgba(200,150,70,.65),inset 0 1px 0 var(--hi),0 8px 20px rgba(50,26,8,.28)}
+/* hojas: tirador de madera arriba */
+.sheet .in{background-image:repeating-linear-gradient(90deg,transparent 0 11px,var(--g1) 11px 12px,transparent 12px 19px,var(--g2) 19px 20px);box-shadow:inset 0 3px 0 var(--wd1)}
+/* puntos: fichas de madera torneada */
+.dot{box-shadow:inset 0 2px 2px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.25),0 1px 2px rgba(50,26,8,.35)}
+.dot.sel{box-shadow:0 0 0 3px var(--brass),inset 0 -2px 3px rgba(0,0,0,.3)}
+/* chips activos como cuñas de madera */
+.chip[aria-pressed=true]{background:linear-gradient(180deg,rgba(255,235,200,.35),transparent);box-shadow:inset 0 -2px 0 var(--brass)}
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem('cab_tema'));if(t&&t!=='madera')document.documentElement.dataset.tema=t}catch(e){}</script>
 <link rel="icon" type="image/png" href="icon-512.png">
