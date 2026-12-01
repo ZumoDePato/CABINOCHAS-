@@ -158,8 +158,7 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
 :root[data-tema=roble]{--g1:rgba(100,56,20,.12);--g2:rgba(255,225,170,.22);--wd1:#8f5a2e;--wd2:#6d4222;--wd3:#52311a}
 :root[data-tema=oscuro]{--g1:rgba(0,0,0,.18);--g2:rgba(255,200,130,.04);--wd1:#5a3a24;--wd2:#45291a;--wd3:#341f13;--hi:rgba(255,210,150,.12)}
 /* fondo: veta de madera orgánica (SVG procedural, muy sutil) */
-body::before{content:'';position:fixed;left:0;top:0;width:100%;height:100vh;z-index:-1;pointer-events:none;background:url(veta.webp?v=1) center top/600px 1000px repeat-y;opacity:.14;transform:translateZ(0)}
-:root[data-tema=roble] body::before{opacity:.2}
+body::before{content:'';position:fixed;left:0;top:0;width:100%;height:100vh;z-index:-1;pointer-events:none;background:var(--gr) center top/640px 1060px repeat-y;transform:translateZ(0);will-change:transform}
 @supports (height:100lvh){body::before{height:100lvh}}
 /* tarjetas: chapa de madera con filo biselado */
 .card{
