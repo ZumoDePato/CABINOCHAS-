@@ -20,8 +20,8 @@
    LAYOUT: una columna, mucho aire, barra inferior de cuatro pestañas, hojas que suben desde abajo */
 :root{color-scheme:light;--bg:#eadcbf;--card:#f6eedb;--card2:#e2d1ae;--line:#d2bd95;--ink:#3a2516;--mute:#7b6750;--brass:#8a5530;--free:#5f8b49;--red:#b14f2e;--on:#fff8ea;--nav:rgba(246,238,219,.93);--grey:#6d6d68;--dangerline:#d8a58f;--r:22px;
  --planks:repeating-linear-gradient(0deg,transparent 0 118px,rgba(120,85,45,.10) 118px 120px),repeating-linear-gradient(90deg,rgba(255,255,255,.0) 0 3px,rgba(140,100,55,.045) 3px 4px)}
-:root[data-tema=gris]{color-scheme:light;--bg:#d9d8d2;--card:#efeee9;--card2:#cfcdc4;--line:#bdbab0;--ink:#2f2f2c;--mute:#6d6d68;--brass:#8a5530;--free:#5f8b49;--red:#b14f2e;--on:#fff8ea;--nav:rgba(239,238,233,.93);--dangerline:#d8a58f;
- --planks:repeating-linear-gradient(0deg,transparent 0 118px,rgba(60,60,55,.10) 118px 120px),repeating-linear-gradient(90deg,transparent 0 3px,rgba(90,90,80,.045) 3px 4px)}
+:root[data-tema=roble]{color-scheme:light;--bg:#d6a468;--card:#ebcd9d;--card2:#c8955a;--line:#b4854b;--ink:#35200f;--mute:#6b4724;--brass:#6b3d1c;--free:#557f3f;--red:#a8452a;--on:#fff4de;--nav:rgba(235,205,157,.94);--dangerline:#c98d6c;
+ --planks:repeating-linear-gradient(90deg,rgba(120,70,25,.07) 0 1px,transparent 1px 7px,rgba(255,225,170,.07) 7px 8px,transparent 8px 19px),repeating-linear-gradient(90deg,transparent 0 46px,rgba(110,62,22,.10) 46px 48px)}
 :root[data-tema=oscuro]{color-scheme:dark;--bg:#1c130d;--card:#2a1d14;--card2:#35261b;--line:#43301f;--ink:#f3e7d3;--mute:#b39b7c;--brass:#d6a957;--free:#93b67e;--red:#e08a70;--on:#1c130d;--nav:rgba(42,29,20,.92);--dangerline:#5b3426;--planks:none}
 body{background-image:var(--planks)}
 .wood-band{height:10px;border-radius:6px;background:linear-gradient(90deg,#7a4a2a,#8f5a33 40%,#6d4224);margin:2px 0 18px;opacity:.9}
@@ -201,7 +201,7 @@ nav{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-
     <h2 class="hello" style="font-size:34px;margin-bottom:16px">Perfil</h2>
     <div class="card row"><div class="door serif" style="font-size:24px;color:var(--brass)" id="ini2">R</div><div class="grow"><div class="h3" id="whoami"></div><div class="muted">Alumno · RCSMM</div></div><button class="btn danger" id="logout">Salir</button></div>
     <div class="sec"><h2>Aspecto</h2></div>
-    <div class="seg" id="temas"><button class="chip" data-tema="madera">Madera clara</button><button class="chip" data-tema="gris">Madera gris</button><button class="chip" data-tema="oscuro">Oscuro</button></div>
+    <div class="seg" id="temas"><button class="chip" data-tema="madera">Madera clara</button><button class="chip" data-tema="roble">Madera roble</button><button class="chip" data-tema="oscuro">Oscuro</button></div>
     <div class="sec"><h2>Reserva automática</h2></div>
     <p class="muted" style="margin-top:-4px">Cuando un día entra en el plazo (7 días antes), la app reserva la primera cabina libre de tu lista. Puedes tener hasta 9 horarios a la semana.</p>
     <div id="autos"></div>
@@ -557,7 +557,7 @@ function pintaTemas(){const t=load('cab_tema','madera');document.querySelectorAl
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.editcl)editarAulaClase(t.dataset.editcl);
  else if(t.dataset.tema){save('cab_tema',t.dataset.tema);if(t.dataset.tema==='madera')delete document.documentElement.dataset.tema;else document.documentElement.dataset.tema=t.dataset.tema;
-  const c={madera:'#eadcbf',gris:'#d9d8d2',oscuro:'#1c130d'}[t.dataset.tema];document.querySelector('meta[name=theme-color]').content=c;pintaTemas()}});
+  const c={madera:'#eadcbf',roble:'#d6a468',oscuro:'#1c130d'}[t.dataset.tema];document.querySelector('meta[name=theme-color]').content=c;pintaTemas()}});
 pintaTemas();
 
 // --- sesión ---
